@@ -10,7 +10,7 @@ const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1'
 /**
  * The studio this site is showing: the subdomain of NEXT_PUBLIC_BASE_DOMAIN
  * (sonicrise.example.com → "sonicrise"), else NEXT_PUBLIC_DEFAULT_STUDIO.
- * Returns null on the bare platform domain.
+ * The bare domain shows the default studio when one is set, else the platform.
  */
 export function studioSlug(): string | null {
   const base = process.env.NEXT_PUBLIC_BASE_DOMAIN?.toLowerCase()
@@ -20,7 +20,6 @@ export function studioSlug(): string | null {
       const sub = host.slice(0, -(base.length + 1))
       if (sub && !sub.includes('.') && sub !== 'www') return sub
     }
-    if (host === base) return null
   }
   return process.env.NEXT_PUBLIC_DEFAULT_STUDIO ?? null
 }
