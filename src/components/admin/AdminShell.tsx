@@ -88,7 +88,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
   const [open, setOpen] = useState(false)
-  useLiveSync()
+  useLiveSync(isStaff)
 
   useEffect(() => {
     if (isLoading) return

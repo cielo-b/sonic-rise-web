@@ -152,10 +152,10 @@ export interface Equipment {
   maintenanceHistory?: Array<{
     id: string
     date: string
-    technician: string
+    technician: string | null
     description: string
-    cost?: number
-    nextScheduledDate?: string
+    cost?: number | null
+    nextScheduledDate?: string | null
   }>
   isActive: boolean
 }
@@ -303,13 +303,14 @@ export interface Deliverable {
 export interface StemTrack {
   id: string
   name: string
-  fileKey?: string
   fileName: string
   mimeType: string
   sizeBytes: string
-  url?: string
 }
+/** A stem with a short-lived link to listen to it. */
+export interface PlayableStem extends StemTrack { url: string }
 
+export type ContractType = 'SONGWRITING_AND_MASTER_SPLIT' | 'MASTER_ROYALTY_AGREEMENT' | 'WORK_FOR_HIRE'
 export type ContractStatus = 'DRAFT' | 'PENDING_SIGNATURES' | 'SIGNED'
 
 export interface SplitContributor {
@@ -323,6 +324,19 @@ export interface SplitContributor {
   ipiNumber?: string
   signedAt?: string
   signatureData?: string
+  /** Team member present when the person signed at the studio. */
+  witnessedBy?: string
+  /** The signed-in user's own line. */
+  isMe: boolean
+}
+export interface NewSplit {
+  name: string
+  email?: string
+  role: string
+  masterShare: number
+  publishingShare: number
+  proAffiliation?: string
+  ipiNumber?: string
 }
 
 export interface Contract {
@@ -331,13 +345,12 @@ export interface Contract {
   projectId: string
   title: string
   trackTitle: string
-  type: string
+  type: ContractType
   status: ContractStatus
   splits: SplitContributor[]
   terms: string | null
-  clientSignature: string | null
-  clientSignedAt: string | null
   staffSignature: string | null
+  staffSignerName: string | null
   staffSignedAt: string | null
   createdAt: string
   updatedAt: string
@@ -589,6 +602,46 @@ async function request<T>(path: string, init: RequestInit & { studio?: boolean }
   return (text ? JSON.parse(text) : undefined) as T
 }
 
+/**
+ * Listens for changes in the studio and reports which kind of record changed.
+ * Uses fetch rather than EventSource so the sign-in token stays out of the URL.
+ * Reconnects until the returned function is called.
+ */
+export function streamChanges(onChange: (resource: string) => void): () => void {
+  const stop = new AbortController()
+  void (async () => {
+    let wait = 2_000
+    while (!stop.signal.aborted) {
+      try {
+        const res = await fetch(`${BASE}/events/stream`, { headers: headers(false), signal: stop.signal })
+        if (res.status === 401 || res.status === 403) return
+        if (res.ok && res.body) {
+          wait = 2_000
+          const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
+          let buffer = ''
+          for (;;) {
+            const { value, done } = await reader.read()
+            if (done) break
+            const lines = (buffer + value).split('\n')
+            buffer = lines.pop() ?? ''
+            for (const l of lines) {
+              if (!l.startsWith('data:')) continue
+              const { resource } = JSON.parse(l.slice(5)) as { resource?: string }
+              if (resource) onChange(resource)
+            }
+          }
+        }
+      } catch {
+        // Offline or the API restarted: try again below.
+      }
+      if (stop.signal.aborted) return
+      await new Promise((r) => setTimeout(r, wait))
+      wait = Math.min(wait * 2, 60_000)
+    }
+  })()
+  return () => stop.abort()
+}
+
 const get = <T>(path: string) => request<T>(path)
 const post = <T>(path: string, body?: unknown) =>
   request<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) })
@@ -729,8 +782,9 @@ export const api = {
       patch<Booking>(`/bookings/${id}`, data),
     cancel: (id: string, reason?: string) => post<Booking & { lateCancellation: boolean }>(`/bookings/${id}/cancel`, { reason }),
     remove: (id: string) => del(`/bookings/${id}`),
-    calendarIcsUrl: (engineerId?: string) =>
-      `${BASE}/bookings/calendar.ics${qs({ engineerId, studio: studioSlug() || undefined })}`,
+    /** Full URL of the caller's private calendar feed. */
+    calendarLink: async (engineerId?: string) =>
+      BASE + (await get<{ path: string }>(`/bookings/calendar-link${qs({ engineerId })}`)).path,
   },
 
   payments: {
@@ -773,7 +827,7 @@ export const api = {
     get: (id: string) => get<ProjectDetail>(`/projects/${id}`),
     create: (data: { clientId: string; title: string; description?: string; stage?: ProjectStage; leadId?: string; dueDate?: string }) =>
       post<ProjectDetail>('/projects', data),
-    update: (id: string, data: Partial<{ clientId: string; title: string; description: string; stage: ProjectStage; leadId: string; dueDate: string; isArchived: boolean }>) =>
+    update: (id: string, data: Partial<{ clientId: string; title: string; description: string; stage: ProjectStage; leadId?: string | null; dueDate?: string | null; isArchived: boolean }>) =>
       patch<ProjectDetail>(`/projects/${id}`, data),
     addNote: (id: string, data: { body: string; visibleToClient?: boolean; bookingId?: string }) => post<Note[]>(`/projects/${id}/notes`, data),
     deleteNote: (noteId: string) => del(`/notes/${noteId}`),
@@ -787,7 +841,7 @@ export const api = {
     remove: (id: string) => del(`/deliverables/${id}`),
     uploadVersion: (id: string, file: File, note?: string, onProgress?: (p: number) => void) =>
       upload<DeliverableDetail>(`/deliverables/${id}/versions`, file, note ? { note } : {}, onProgress),
-    streamUrl: (id: string, versionId: string) => get<{ url: string }>(`/deliverables/${id}/versions/${versionId}/stream`),
+    streamUrl: (id: string, versionId: string) => get<{ url: string; stems: PlayableStem[] }>(`/deliverables/${id}/versions/${versionId}/stream`),
     downloadUrl: (id: string) => get<{ url: string }>(`/deliverables/${id}/download`),
     comment: (id: string, data: { body: string; atSeconds?: number; versionId?: string }) => post<DeliverableDetail>(`/deliverables/${id}/comments`, data),
     resolveComment: (id: string, commentId: string, resolved: boolean) =>
@@ -803,7 +857,7 @@ export const api = {
   contracts: {
     list: (projectId: string) => get<Contract[]>(`/contracts/project/${projectId}`),
     get: (id: string) => get<Contract>(`/contracts/${id}`),
-    create: (projectId: string, data: { title: string; trackTitle: string; type?: string; splits: SplitContributor[]; terms?: string }) =>
+    create: (projectId: string, data: { title: string; trackTitle: string; type: ContractType; splits: NewSplit[]; terms?: string }) =>
       post<Contract>(`/contracts/project/${projectId}`, data),
     sign: (id: string, data: { signatureData: string; contributorId?: string }) =>
       post<Contract>(`/contracts/${id}/sign`, data),
