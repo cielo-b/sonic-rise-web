@@ -1,5 +1,6 @@
 'use client'
 
+import { usePublished } from '@/lib/usePublished'
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -54,11 +55,12 @@ export function Navbar() {
   const { t } = useI18n()
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
+  const { hasPortfolio, hasPosts } = usePublished()
 
   const links: { href: string; key: MessageKey; show: boolean }[] = [
     { href: '/#services', key: 'nav.services', show: true },
-    { href: '/portfolio', key: 'nav.portfolio', show: true },
-    { href: '/blog', key: 'nav.blog', show: true },
+    { href: '/portfolio', key: 'nav.portfolio', show: hasPortfolio },
+    { href: '/blog', key: 'nav.blog', show: hasPosts },
     { href: '/about', key: 'nav.about', show: !!studio?.content?.aboutBody },
     { href: '/contact', key: 'nav.contact', show: true },
   ]

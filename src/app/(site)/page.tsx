@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, Check, ChevronDown, Clock, Film, Headphones, Mic2, Podcast, Radio, Users } from 'lucide-react'
 import { api, type ServicePackage } from '@/lib/api'
 import { useRequiredStudio } from '@/context/StudioContext'
+import { usePublished } from '@/lib/usePublished'
 import { useI18n } from '@/lib/i18n'
 import { duration } from '@/lib/format'
 import { EASE } from '@/lib/motion'
@@ -49,6 +50,7 @@ function Hero() {
   const studio = useRequiredStudio()
   const { t } = useI18n()
   const c = studio.content ?? {}
+  const { hasPortfolio } = usePublished()
   return (
     <section className="relative min-h-[100svh] -mt-16 flex items-center overflow-hidden">
       {c.heroImageUrl && (
@@ -86,9 +88,11 @@ function Hero() {
           <Link href="/booking" className="btn-primary glow-brand text-base md:text-lg px-9 py-4 font-headline font-bold hover:scale-105 transition-transform">
             {t('home.bookCta')} <ArrowRight size={18} />
           </Link>
-          <Link href="/portfolio" className="btn-glass text-base md:text-lg px-9 py-4 font-headline font-bold">
-            {t('home.viewWork')}
-          </Link>
+          {hasPortfolio && (
+            <Link href="/portfolio" className="btn-glass text-base md:text-lg px-9 py-4 font-headline font-bold">
+              {t('home.viewWork')}
+            </Link>
+          )}
         </motion.div>
       </div>
 
@@ -147,10 +151,10 @@ function ServiceCard({ pkg, index }: { pkg: ServicePackage; index: number }) {
   )
 }
 
-function SectionTitle({ eyebrow, title, sub }: { eyebrow: string; title: string; sub?: string }) {
+function SectionTitle({ eyebrow, title, sub }: { eyebrow?: string; title: string; sub?: string }) {
   return (
     <div className="mb-12">
-      <p className="text-xs font-mono uppercase tracking-[0.3em] text-brand-cyan">{eyebrow}</p>
+      {eyebrow && <p className="text-xs font-mono uppercase tracking-[0.3em] text-brand-cyan">{eyebrow}</p>}
       <h2 className="font-headline text-4xl md:text-6xl font-extrabold tracking-[-0.03em] mt-3">{title}</h2>
       {sub && <p className="text-text-muted mt-3 text-lg">{sub}</p>}
     </div>
@@ -169,7 +173,7 @@ export default function HomePage() {
   const roomList = (rooms.data ?? []).filter((r) => r.imageUrl || r.description)
 
   return (
-    <>
+    <div className="overflow-x-clip">
       <Hero />
 
       <div className="border-y border-white/10 bg-bg-surface/60 py-6 -rotate-1 scale-105 my-10">
@@ -233,7 +237,7 @@ export default function HomePage() {
 
       {(c.testimonials?.length ?? 0) > 0 && (
         <section className="container-studio py-20">
-          <SectionTitle eyebrow="★ ★ ★ ★ ★" title={t('home.testimonials')} />
+          <SectionTitle title={t('home.testimonials')} />
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {c.testimonials!.map((tm, i) => (
               <figure key={i} className="relative glass-card rounded-2xl p-8">
@@ -284,6 +288,6 @@ export default function HomePage() {
         </div>
         <Equalizer bars={64} className="absolute bottom-0 inset-x-0 h-20 opacity-50" />
       </section>
-    </>
+    </div>
   )
 }
