@@ -31,6 +31,14 @@ function Bars({ rows, value, label, format }: { rows: Record<string, unknown>[];
   )
 }
 
+/** The 12 months up to and including the given day, as YYYY-MM. */
+function lastMonths(day: string) {
+  const [y, m] = day.split('-').map(Number)
+  return Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(y, m - 12 + i, 1)).toISOString().slice(0, 7))
+}
+
+const monthName = (month: string) => new Date(`${month}-15T12:00:00Z`).toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' })
+
 export default function ReportsPage() {
   const studio = useRequiredStudio()
   const [days, setDays] = useState(30)
@@ -39,6 +47,7 @@ export default function ReportsPage() {
   const to = studioDateTime(addDays(today, 1), '00:00', studio.timezone)
   const q = useQuery({ queryKey: ['reports', days], queryFn: () => api.reports.overview(from, to) })
   const r = q.data
+  const months = lastMonths(today).map((month) => r?.monthly.find((x) => x.month === month) ?? { month, revenue: 0, bookings: 0 })
   const m = (n: number) => money(n, studio.currency)
   const pct = (n: number | null) => (n === null ? '—' : `${Math.round(n * 100)}%`)
 
@@ -54,7 +63,7 @@ export default function ReportsPage() {
       ) : (
         <div className="space-y-6">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card className="p-5"><p className="font-headline text-2xl font-bold">{m(r.revenue.total)}</p><p className="text-xs text-text-muted">Received ({r.revenue.payments} payments)</p></Card>
+            <Card className="p-5"><p className="font-headline text-2xl font-bold">{m(r.revenue.total)}</p><p className="text-xs text-text-muted">Received ({r.revenue.payments} {r.revenue.payments === 1 ? 'payment' : 'payments'})</p></Card>
             <Card className="p-5"><p className="font-headline text-2xl font-bold">{r.bookings.total}</p><p className="text-xs text-text-muted">Sessions in period</p></Card>
             <Card className="p-5"><p className="font-headline text-2xl font-bold">{pct(r.bookings.noShowRate)}</p><p className="text-xs text-text-muted">No-show rate</p></Card>
             <Card className="p-5"><p className="font-headline text-2xl font-bold">{pct(r.bookings.cancellationRate)}</p><p className="text-xs text-text-muted">Cancellation rate</p></Card>
@@ -101,12 +110,12 @@ export default function ReportsPage() {
                 <EmptyState title="No activity yet" />
               ) : (
                 <div className="flex items-end gap-2 h-48">
-                  {r.monthly.map((mo) => {
-                    const max = Math.max(1, ...r.monthly.map((x) => x.revenue))
+                  {months.map((mo) => {
+                    const max = Math.max(1, ...months.map((x) => x.revenue))
                     return (
-                      <div key={mo.month} className="flex-1 flex flex-col items-center gap-1 h-full justify-end" title={`${mo.month}: ${m(mo.revenue)} · ${mo.bookings} sessions`}>
+                      <div key={mo.month} className="flex-1 flex flex-col items-center gap-1 h-full justify-end" title={`${monthName(mo.month)} ${mo.month.slice(0, 4)}: ${m(mo.revenue)} · ${mo.bookings} sessions`}>
                         <div className="w-full rounded-t bg-brand-purple/70" style={{ height: `${Math.max(2, (mo.revenue / max) * 100)}%` }} />
-                        <span className="text-[10px] font-mono text-outline">{mo.month.slice(5)}</span>
+                        <span className="text-[10px] font-mono text-outline">{monthName(mo.month)}</span>
                       </div>
                     )
                   })}
