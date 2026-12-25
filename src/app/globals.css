@@ -142,7 +142,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    padding: 0.625rem 1.5rem;
+    padding: calc(0.625rem - 1px) 1.5rem;
     border-radius: 0.5rem;
     background: rgba(255, 255, 255, 0.05);
     backdrop-filter: blur(32px);
@@ -152,14 +152,16 @@
     font-family: var(--font-geist), sans-serif;
     font-weight: 500;
     font-size: 0.9375rem;
+    line-height: 1;
+    white-space: nowrap;
     cursor: pointer;
     transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
     text-decoration: none;
   }
 
   .btn-glass:hover {
-    border-color: rgba(124, 58, 237, 0.5);
-    background: rgba(124, 58, 237, 0.08);
+    border-color: color-mix(in srgb, var(--brand) 50%, transparent);
+    background: color-mix(in srgb, var(--brand) 8%, transparent);
     transform: translateY(-1px);
   }
 
@@ -498,4 +500,27 @@
 
 @media (prefers-reduced-motion: reduce) {
   .eq-bar, .marquee-track, .orb, .text-shine { animation: none; }
+}
+
+/* ─── Helpers ──────────────────────────────────────────────────────────────── */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* On phones each table row becomes a card with labelled values. */
+@media (max-width: 639px) {
+  .table-stack, .table-stack tbody, .table-stack tr, .table-stack td { display: block; }
+  .table-stack thead { display: none; }
+  .table-stack tr { padding: 0.75rem 1rem; }
+  .table-stack td { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.25rem 0; text-align: right; }
+  .table-stack td:not([data-label]) { justify-content: flex-start; text-align: left; }
+  .table-stack td:empty { display: none; }
+  .table-stack td[data-label]::before { content: attr(data-label); color: var(--color-text-muted, #a1a1aa); font: 400 0.75rem/1.4 var(--font-geist), sans-serif; }
+}
+
+@media print {
+  body:has([role="dialog"]) * { visibility: hidden; }
+  body:has([role="dialog"]) [role="dialog"], body:has([role="dialog"]) [role="dialog"] * { visibility: visible; color: #111 !important; }
+  [role="dialog"] { position: absolute; inset: 0; max-width: none !important; max-height: none !important; overflow: visible !important; background: #fff !important; border: 0 !important; }
+  [role="dialog"] * { overflow: visible !important; }
+  [role="dialog"] button { display: none; }
 }

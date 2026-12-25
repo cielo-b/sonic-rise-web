@@ -20,7 +20,7 @@ function DocTable({ rows, kind }: { rows: (Quote | Invoice)[]; kind: 'quotes' | 
   if (!rows.length) return <EmptyState title={`No ${kind} yet`} />
   return (
     <div className="glass-card rounded-xl overflow-x-auto">
-      <table className="w-full text-sm min-w-[640px]">
+      <table className="table-stack w-full text-sm sm:min-w-[640px]">
         <thead>
           <tr className="text-left text-xs text-text-muted border-b border-white/10">
             {['Number', 'Client', 'Title', 'Date', 'Total', ...(kind === 'invoices' ? ['Paid'] : []), 'Status'].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}
@@ -28,14 +28,14 @@ function DocTable({ rows, kind }: { rows: (Quote | Invoice)[]; kind: 'quotes' | 
         </thead>
         <tbody>
           {rows.map((d) => (
-            <tr key={d.id} onClick={() => router.push(`/admin/billing/${kind}/${d.id}`)} className="border-b border-white/5 hover:bg-white/[0.03] cursor-pointer">
-              <td className="px-4 py-3 font-mono">{d.displayNumber}</td>
-              <td className="px-4 py-3">{d.client.name}</td>
-              <td className="px-4 py-3">{d.title}</td>
-              <td className="px-4 py-3 text-text-muted">{formatDate(d.createdAt, studio.timezone)}</td>
-              <td className="px-4 py-3 font-mono">{money(d.total, d.currency)}</td>
-              {kind === 'invoices' && <td className="px-4 py-3 font-mono">{money((d as Invoice).amountPaid, d.currency)}</td>}
-              <td className="px-4 py-3"><Badge status={d.status} /></td>
+            <tr key={d.id} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') router.push(`/admin/billing/${kind}/${d.id}`) }} onClick={() => router.push(`/admin/billing/${kind}/${d.id}`)} className="border-b border-white/5 hover:bg-white/[0.03] cursor-pointer">
+              <td data-label="Number" className="px-4 py-3 font-mono">{d.displayNumber}</td>
+              <td data-label="Client" className="px-4 py-3">{d.client.name}</td>
+              <td data-label="Title" className="px-4 py-3">{d.title}</td>
+              <td data-label="Date" className="px-4 py-3 text-text-muted">{formatDate(d.createdAt, studio.timezone)}</td>
+              <td data-label="Total" className="px-4 py-3 font-mono">{money(d.total, d.currency)}</td>
+              {kind === 'invoices' && <td data-label="Paid" className="px-4 py-3 font-mono">{money((d as Invoice).amountPaid, d.currency)}</td>}
+              <td data-label="Status" className="px-4 py-3"><Badge status={d.status} /></td>
             </tr>
           ))}
         </tbody>
@@ -86,7 +86,7 @@ function Billing() {
           <EmptyState title="No payments yet" />
         ) : (
           <div className="glass-card rounded-xl overflow-x-auto">
-            <table className="w-full text-sm min-w-[640px]">
+            <table className="table-stack w-full text-sm sm:min-w-[640px]">
               <thead>
                 <tr className="text-left text-xs text-text-muted border-b border-white/10">
                   {['Date', 'For', 'Method', 'Amount', 'Status', 'Reference'].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}
@@ -95,12 +95,12 @@ function Billing() {
               <tbody>
                 {payments.data.map((p) => (
                   <tr key={p.id} className="border-b border-white/5">
-                    <td className="px-4 py-3">{formatDateTime(p.paidAt ?? p.createdAt, studio.timezone)}</td>
-                    <td className="px-4 py-3">{PURPOSE_LABEL[p.purpose]}</td>
-                    <td className="px-4 py-3">{METHOD_LABEL[p.method]}{p.provider === 'PAWAPAY' ? ' (online)' : ''}</td>
-                    <td className="px-4 py-3 font-mono">{money(p.amount, p.currency)}</td>
-                    <td className="px-4 py-3"><Badge status={p.status} /></td>
-                    <td className="px-4 py-3 text-text-muted text-xs">{p.note ?? p.phone ?? p.failureReason ?? ''}</td>
+                    <td data-label="Date" className="px-4 py-3">{formatDateTime(p.paidAt ?? p.createdAt, studio.timezone)}</td>
+                    <td data-label="For" className="px-4 py-3">{PURPOSE_LABEL[p.purpose]}</td>
+                    <td data-label="Method" className="px-4 py-3">{METHOD_LABEL[p.method]}{p.provider === 'PAWAPAY' ? ' (online)' : ''}</td>
+                    <td data-label="Amount" className="px-4 py-3 font-mono">{money(p.amount, p.currency)}</td>
+                    <td data-label="Status" className="px-4 py-3"><Badge status={p.status} /></td>
+                    <td data-label="Reference" className="px-4 py-3 text-text-muted text-xs">{p.note ?? p.phone ?? p.failureReason ?? ''}</td>
                   </tr>
                 ))}
               </tbody>

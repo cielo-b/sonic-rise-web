@@ -46,7 +46,7 @@ export default function TeamPage() {
         <Loading />
       ) : (
         <div className="glass-card rounded-xl overflow-x-auto">
-          <table className="w-full text-sm min-w-[760px]">
+          <table className="table-stack w-full text-sm sm:min-w-[760px]">
             <thead>
               <tr className="text-left text-xs text-text-muted border-b border-white/10">
                 {['Person', 'Role', 'Bookable', 'Last sign-in', ''].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}
@@ -66,7 +66,7 @@ export default function TeamPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label="Role" className="px-4 py-3">
                       {editable ? (
                         <Select value={m.role} onChange={(e) => update(m.id, { role: e.target.value as Role })} className="w-auto">
                           {roles.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
@@ -75,10 +75,10 @@ export default function TeamPage() {
                         ROLE_LABEL[m.role]
                       )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label="Bookable" className="px-4 py-3">
                       <input type="checkbox" className="accent-[var(--brand)]" checked={m.isBookable} disabled={!roles.includes(m.role)} onChange={(e) => update(m.id, { isBookable: e.target.checked })} aria-label="Can be booked for sessions" />
                     </td>
-                    <td className="px-4 py-3 text-text-muted">
+                    <td data-label="Last sign-in" className="px-4 py-3 text-text-muted">
                       {m.invitePending ? <span className="chip chip-warning">Invite pending</span> : m.lastLoginAt ? formatDateTime(m.lastLoginAt, studio.timezone) : 'Never'}
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">

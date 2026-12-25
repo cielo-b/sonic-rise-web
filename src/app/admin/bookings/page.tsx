@@ -69,7 +69,7 @@ function Bookings() {
         <EmptyState title="No bookings here" />
       ) : (
         <div className="glass-card rounded-xl overflow-x-auto">
-          <table className="w-full text-sm min-w-[760px]">
+          <table className="table-stack w-full text-sm sm:min-w-[760px]">
             <thead>
               <tr className="text-left text-xs text-text-muted border-b border-white/10">
                 {['When', 'Client', 'Service', 'Room', 'Engineer', 'Total', 'Paid', 'Status'].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}
@@ -77,15 +77,15 @@ function Bookings() {
             </thead>
             <tbody>
               {rows.map((b) => (
-                <tr key={b.id} onClick={() => setOpenId(b.id)} className="border-b border-white/5 hover:bg-white/[0.03] cursor-pointer">
-                  <td className="px-4 py-3 whitespace-nowrap">{formatDateTime(b.startsAt, studio.timezone)}–{formatTime(b.endsAt, studio.timezone)}</td>
-                  <td className="px-4 py-3">{b.client?.name ?? <>{b.guestName} <span className="text-outline">(walk-in)</span></>}</td>
-                  <td className="px-4 py-3">{b.package.name}</td>
-                  <td className="px-4 py-3">{b.room.name}</td>
-                  <td className="px-4 py-3">{b.engineer?.name ?? '—'}</td>
-                  <td className="px-4 py-3 font-mono">{money(b.totalAmount, b.currency)}</td>
-                  <td className="px-4 py-3 font-mono">{money(b.amountPaid, b.currency)}</td>
-                  <td className="px-4 py-3"><Badge status={b.status} /></td>
+                <tr key={b.id} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') setOpenId(b.id) }} onClick={() => setOpenId(b.id)} className="border-b border-white/5 hover:bg-white/[0.03] cursor-pointer">
+                  <td data-label="When" className="px-4 py-3 whitespace-nowrap">{formatDateTime(b.startsAt, studio.timezone)}–{formatTime(b.endsAt, studio.timezone)}</td>
+                  <td data-label="Client" className="px-4 py-3">{b.client?.name ?? <>{b.guestName} <span className="text-outline">(walk-in)</span></>}</td>
+                  <td data-label="Service" className="px-4 py-3">{b.package.name}</td>
+                  <td data-label="Room" className="px-4 py-3">{b.room.name}</td>
+                  <td data-label="Engineer" className="px-4 py-3">{b.engineer?.name ?? '—'}</td>
+                  <td data-label="Total" className="px-4 py-3 font-mono">{money(b.totalAmount, b.currency)}</td>
+                  <td data-label="Paid" className="px-4 py-3 font-mono">{money(b.amountPaid, b.currency)}</td>
+                  <td data-label="Status" className="px-4 py-3"><Badge status={b.status} /></td>
                 </tr>
               ))}
             </tbody>

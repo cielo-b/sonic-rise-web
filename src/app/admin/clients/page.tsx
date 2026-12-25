@@ -32,7 +32,7 @@ export default function ClientsPage() {
         <EmptyState title={search ? 'No matches' : 'No clients yet'}>Clients appear here when they sign up or book online, or when you add them.</EmptyState>
       ) : (
         <div className="glass-card rounded-xl overflow-x-auto">
-          <table className="w-full text-sm min-w-[720px]">
+          <table className="table-stack w-full text-sm sm:min-w-[720px]">
             <thead>
               <tr className="text-left text-xs text-text-muted border-b border-white/10">
                 {['Client', 'Contact', 'Sessions', ...(can('finance.read') ? ['Paid'] : []), 'Last session', 'Portal'].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}
@@ -50,11 +50,11 @@ export default function ClientsPage() {
                       </span>
                     </Link>
                   </td>
-                  <td className="px-4 py-3 text-text-muted">{c.email}<br />{c.phone}</td>
-                  <td className="px-4 py-3">{c.bookingCount}</td>
-                  {can('finance.read') && <td className="px-4 py-3 font-mono">{money(c.totalPaid, studio.currency)}</td>}
-                  <td className="px-4 py-3 text-text-muted">{c.lastSessionAt ? formatDate(c.lastSessionAt, studio.timezone) : '—'}</td>
-                  <td className="px-4 py-3">{c.hasPortalAccess ? <span className="chip chip-success">Active</span> : <span className="chip bg-white/5 text-outline">No login</span>}</td>
+                  <td data-label="Contact" className="px-4 py-3 text-text-muted">{c.email}<br />{c.phone}</td>
+                  <td data-label="Sessions" className="px-4 py-3">{c.bookingCount}</td>
+                  {can('finance.read') && <td data-label="Paid" className="px-4 py-3 font-mono">{money(c.totalPaid, studio.currency)}</td>}
+                  <td data-label="Last session" className="px-4 py-3 text-text-muted">{c.lastSessionAt ? formatDate(c.lastSessionAt, studio.timezone) : '—'}</td>
+                  <td data-label="Portal" className="px-4 py-3">{c.hasPortalAccess ? <span className="chip chip-success">Active</span> : <span className="chip bg-white/5 text-outline">No login</span>}</td>
                 </tr>
               ))}
             </tbody>

@@ -243,7 +243,7 @@ export function Avatar({ name, url, size = 32 }: { name: string; url?: string | 
 
 export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; onChange: (v: T) => void; tabs: { value: T; label: string; count?: number }[] }) {
   return (
-    <div className="flex gap-1 overflow-x-auto border-b border-white/10 mb-5" role="tablist">
+    <div className="flex gap-1 overflow-x-auto overflow-y-hidden no-scrollbar border-b border-white/10 mb-5" role="tablist">
       {tabs.map((tab) => (
         <button
           key={tab.value}
