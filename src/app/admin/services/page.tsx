@@ -296,11 +296,11 @@ function EquipmentForm({ item, open, onClose }: { item: Equipment | null; open: 
             category: f.category.trim() || undefined,
             description: f.description.trim() || undefined,
             pricePerBooking: Number(f.price) || 0,
-            serialNumber: f.serialNumber.trim() || undefined,
-            barcode: f.barcode.trim() || undefined,
+            serialNumber: f.serialNumber.trim(),
+            barcode: f.barcode.trim(),
             status: f.status,
-            purchaseDate: f.purchaseDate || undefined,
-            purchasePrice: f.purchasePrice ? Number(f.purchasePrice) : undefined,
+            purchaseDate: f.purchaseDate || null,
+            purchasePrice: f.purchasePrice ? Number(f.purchasePrice) : null,
             isActive: f.isActive,
           } as Partial<Equipment>
           void save(() => (item ? api.equipment.update(item.id, data) : api.equipment.create(data)), onClose)
@@ -311,8 +311,8 @@ function EquipmentForm({ item, open, onClose }: { item: Equipment | null; open: 
           <Field label="Category" hint="e.g. Microphone, Outboard, Monitoring, Guitar"><Input value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} /></Field>
         </div>
         <div className="grid sm:grid-cols-3 gap-3">
-          <Field label="Serial Number" hint="Hardware serial"><Input placeholder="e.g. SN-849102" value={f.serialNumber} onChange={(e) => setF({ ...f, serialNumber: e.target.value })} /></Field>
-          <Field label="Barcode / Asset Tag" hint="Scan or inventory ID"><Input placeholder="e.g. BC-0042" value={f.barcode} onChange={(e) => setF({ ...f, barcode: e.target.value })} /></Field>
+          <Field label="Serial Number" hint="Hardware serial"><Input value={f.serialNumber} onChange={(e) => setF({ ...f, serialNumber: e.target.value })} /></Field>
+          <Field label="Barcode / Asset Tag" hint="Scan or inventory ID"><Input value={f.barcode} onChange={(e) => setF({ ...f, barcode: e.target.value })} /></Field>
           <Field label="Status">
             <Select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value as EquipmentStatus })}>
               <option value="OPERATIONAL">Operational</option>

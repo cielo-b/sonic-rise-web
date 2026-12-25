@@ -1,11 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { Wrench, Plus, CheckCircle2, AlertTriangle, Calendar, Clock, DollarSign } from 'lucide-react'
+import { Wrench, Plus, Calendar, Clock } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, type Equipment, type EquipmentStatus } from '@/lib/api'
-import { formatDateTime, money } from '@/lib/format'
-import { Button, Field, Input, Modal, Select, Textarea } from '@/components/ui'
+import { formatDate, formatDateTime, money } from '@/lib/format'
+import { Button, Field, Input, Modal, Select, Textarea, errorMessage } from '@/components/ui'
 
 interface MaintenanceModalProps {
   open: boolean
@@ -50,8 +50,8 @@ export function MaintenanceModal({ open, onClose, item, currency, onUpdated }: M
       setCost('')
       setNextScheduledDate('')
       onUpdated()
-    } catch {
-      toast.error('Failed to record maintenance log')
+    } catch (err) {
+      toast.error(errorMessage(err))
     } finally {
       setSubmitting(false)
     }
@@ -63,7 +63,7 @@ export function MaintenanceModal({ open, onClose, item, currency, onUpdated }: M
         {/* Hardware Asset Overview Card */}
         <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02] flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs text-text-muted">{item.category || 'Studio Hardware'}</p>
+            <p className="text-xs text-text-muted">{item.category}</p>
             <h4 className="font-headline font-bold text-lg text-text-primary">{item.name}</h4>
             <div className="flex flex-wrap items-center gap-3 mt-1 text-xs font-mono text-text-muted">
               {item.serialNumber && <span>SN: <strong className="text-text-primary">{item.serialNumber}</strong></span>}
@@ -95,7 +95,6 @@ export function MaintenanceModal({ open, onClose, item, currency, onUpdated }: M
             <div className="grid gap-3 sm:grid-cols-3">
               <Field label="Technician / Engineer" hint="Who performed the work">
                 <Input
-                  placeholder="e.g. Master Tech Alex"
                   value={technician}
                   onChange={(e) => setTechnician(e.target.value)}
                 />
@@ -171,10 +170,10 @@ export function MaintenanceModal({ open, onClose, item, currency, onUpdated }: M
                   <div className="space-y-1 min-w-[200px]">
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-sm text-text-primary">
-                        {log.technician ? log.technician : 'Studio Technician'}
+                        {log.technician ?? 'Service'}
                       </span>
                       <span className="text-xs text-text-muted font-mono flex items-center gap-1">
-                        <Calendar size={12} /> {formatDateTime(log.date, 'UTC')}
+                        <Calendar size={12} /> {formatDate(log.date, 'UTC')}
                       </span>
                     </div>
                     <p className="text-xs text-text-muted whitespace-pre-line">{log.description}</p>
@@ -185,7 +184,7 @@ export function MaintenanceModal({ open, onClose, item, currency, onUpdated }: M
                     )}
                   </div>
 
-                  {log.cost !== undefined && log.cost > 0 && (
+                  {!!log.cost && (
                     <span className="font-mono text-xs font-semibold text-text-primary px-2.5 py-1 rounded bg-white/5 border border-white/10">
                       {money(log.cost, currency)}
                     </span>
