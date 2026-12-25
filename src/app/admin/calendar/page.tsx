@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, useRef } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, Plus, Calendar as CalendarIcon, GripVertical } from 'lucide-react'
 import { toast } from 'sonner'
@@ -15,6 +15,9 @@ import { BookingPanel } from '@/components/admin/BookingPanel'
 import { CalendarSyncModal } from '@/components/admin/CalendarSyncModal'
 
 const HOUR_PX = 56
+/** Finished sessions stay where they happened. */
+const MOVABLE = ['PENDING_DEPOSIT', 'PENDING', 'CONFIRMED']
+const durationOf = (b: Booking) => (new Date(b.endsAt).getTime() - new Date(b.startsAt).getTime()) / 60_000
 const VISIBLE = ['PENDING_DEPOSIT', 'PENDING', 'CONFIRMED', 'COMPLETED', 'NO_SHOW']
 
 export default function CalendarPage() {
@@ -93,12 +96,10 @@ export default function CalendarPage() {
     // Snap to nearest 15 minutes
     const snappedDelta = Math.round(rawMin / 15) * 15
     const targetStartMin = Math.min(endMin - 30, Math.max(startMin, startMin + snappedDelta))
-    const targetEndMin = targetStartMin + draggingBooking.durationMin
 
     const newStartTime = hhmm(targetStartMin)
-    const newEndTime = hhmm(targetEndMin)
     const startsAt = studioDateTime(date, newStartTime, tz)
-    const endsAt = studioDateTime(date, newEndTime, tz)
+    const endsAt = new Date(new Date(startsAt).getTime() + draggingBooking.durationMin * 60_000).toISOString()
 
     const bookingId = draggingBooking.id
     setDraggingBooking(null)
@@ -117,10 +118,10 @@ export default function CalendarPage() {
   // Handle Duration Resizing
   function startResizing(e: React.MouseEvent, b: Booking) {
     e.stopPropagation()
+    e.preventDefault() // otherwise the browser starts dragging the whole card
     const s = toStudioInputs(b.startsAt, tz)
-    const eTime = toStudioInputs(b.endsAt, tz)
     const sMin = minutesOf(s.time)
-    const origEndMin = minutesOf(eTime.time)
+    const origEndMin = sMin + durationOf(b)
 
     setResizingBooking({
       id: b.id,
@@ -150,11 +151,10 @@ export default function CalendarPage() {
       setResizingBooking(null)
 
       if (finalEndMin !== origEndMin) {
-        const newEndTime = hhmm(finalEndMin)
-        const endsAt = studioDateTime(s.date, newEndTime, tz)
+        const endsAt = new Date(new Date(b.startsAt).getTime() + (finalEndMin - sMin) * 60_000).toISOString()
         try {
           await api.bookings.update(b.id, { endsAt })
-          toast.success(`Booking duration updated to ${formatTime(b.startsAt, tz)}–${newEndTime}`)
+          toast.success(`Booking duration updated to ${formatTime(b.startsAt, tz)}–${formatTime(endsAt, tz)}`)
           void qc.invalidateQueries({ queryKey: ['bookings'] })
         } catch (err) {
           toast.error(errorMessage(err))
@@ -176,9 +176,9 @@ export default function CalendarPage() {
             <Button
               variant="glass"
               onClick={() => setShowSyncModal(true)}
-              title="Sync with Google Calendar or Apple iCal"
+              title="Google, Apple or Outlook"
             >
-              <CalendarIcon size={16} className="text-brand-cyan" /> Sync Calendar
+              <CalendarIcon size={16} className="text-brand-cyan" /> Sync calendar
             </Button>
             {(engineers.data?.length ?? 0) > 0 && (
               <Select value={engineerId} onChange={(e) => setEngineerId(e.target.value)} className="w-auto">
@@ -219,7 +219,6 @@ export default function CalendarPage() {
                   <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: r.color }} />
                   {r.name}
                 </span>
-                <span className="text-[10px] text-text-muted font-mono">Lane</span>
               </div>
             ))}
 
@@ -290,10 +289,8 @@ export default function CalendarPage() {
                 {/* Bookings cards */}
                 {list.filter((b) => b.roomId === r.id).map((b) => {
                   const pos = position(b)
-                  const s = toStudioInputs(b.startsAt, tz)
-                  const e = toStudioInputs(b.endsAt, tz)
-                  const durationMin = Math.max(15, minutesOf(e.time) - minutesOf(s.time))
-                  const canDrag = can('bookings.write')
+                  const durationMin = durationOf(b)
+                  const canDrag = can('bookings.write') && MOVABLE.includes(b.status)
 
                   return (
                     <div
@@ -314,6 +311,9 @@ export default function CalendarPage() {
                         setDragOverRoomId(null)
                         setDragOverMin(null)
                       }}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(evt) => (evt.key === 'Enter' || evt.key === ' ') && setOpenId(b.id)}
                       onClick={() => setOpenId(b.id)}
                       className={`group absolute left-1 right-1 rounded-md px-2 py-1 text-left text-xs overflow-hidden border select-none transition-shadow ${
                         canDrag ? 'cursor-grab active:cursor-grabbing hover:shadow-lg hover:brightness-110' : 'cursor-pointer'
@@ -342,8 +342,9 @@ export default function CalendarPage() {
                       {b.engineer && <p className="truncate text-text-muted">{b.engineer.name}</p>}
 
                       {/* Bottom Resize Handle */}
-                      {canDrag && (
+                      {canDrag && b.package.pricingType === 'HOURLY' && (
                         <div
+                          onClick={(evt) => evt.stopPropagation()}
                           onMouseDown={(evt) => startResizing(evt, b)}
                           className="absolute bottom-0 left-0 right-0 h-2 cursor-s-resize hover:bg-brand-cyan/40 transition-colors"
                           title="Drag to resize duration"
