@@ -8,6 +8,7 @@ import { useRequiredStudio } from '@/context/StudioContext'
 import { useI18n } from '@/lib/i18n'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { Badge, Card, ErrorState, Loading } from '@/components/ui'
+import { Contracts } from '@/components/Contracts'
 import { STAGE_LABEL, STAGES } from '@/lib/labels'
 
 export default function MyProject({ params }: { params: Promise<{ id: string }> }) {
@@ -34,6 +35,7 @@ export default function MyProject({ params }: { params: Promise<{ id: string }> 
           </li>
         ))}
       </ol>
+      <Contracts project={p} />
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="space-y-3">
           <h3 className="font-headline font-semibold">Files</h3>

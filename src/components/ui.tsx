@@ -210,6 +210,8 @@ const STATUS_STYLE: Record<string, string> = {
   IN_REVIEW: 'chip-warning',
   CHANGES_REQUESTED: 'chip-error',
   APPROVED: 'chip-success',
+  SIGNED: 'chip-success',
+  PENDING_SIGNATURES: 'chip-warning',
   SUCCESS: 'chip-success',
   FAILED: 'chip-error',
 }

@@ -4,6 +4,9 @@ import { useRef, useState, useEffect } from 'react'
 import { RotateCcw, Check, PenTool, Type } from 'lucide-react'
 import { Button } from './ui'
 
+/** Dark ink: signatures are shown and printed on white. */
+const INK = '#14142b'
+
 interface SignaturePadProps {
   onSign: (dataUrl: string) => void
   onCancel?: () => void
@@ -29,7 +32,7 @@ export function SignaturePad({ onSign, onCancel, signerName = '' }: SignaturePad
     canvas.width = rect.width * dpr
     canvas.height = rect.height * dpr
     ctx.scale(dpr, dpr)
-    ctx.strokeStyle = '#22d3ee'
+    ctx.strokeStyle = INK
     ctx.lineWidth = 2.5
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
@@ -93,9 +96,7 @@ export function SignaturePad({ onSign, onCancel, signerName = '' }: SignaturePad
       tempCanvas.height = 120
       const ctx = tempCanvas.getContext('2d')
       if (ctx) {
-        ctx.fillStyle = '#090d16'
-        ctx.fillRect(0, 0, tempCanvas.width, tempCanvas.height)
-        ctx.fillStyle = '#22d3ee'
+        ctx.fillStyle = INK
         ctx.font = 'italic 36px "Brush Script MT", "Caveat", "Segoe Script", cursive'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
@@ -109,7 +110,7 @@ export function SignaturePad({ onSign, onCancel, signerName = '' }: SignaturePad
     <div className="space-y-4">
       {/* Mode Switcher */}
       <div className="flex items-center justify-between border-b border-white/10 pb-2">
-        <span className="text-xs text-text-muted">Digital E-Signature</span>
+        <span className="text-xs text-text-muted">Signing as {signerName || 'yourself'}</span>
         <div className="flex gap-2">
           <button
             type="button"
@@ -118,7 +119,7 @@ export function SignaturePad({ onSign, onCancel, signerName = '' }: SignaturePad
               mode === 'draw' ? 'bg-brand-cyan/20 text-brand-cyan font-semibold' : 'text-text-muted hover:text-white'
             }`}
           >
-            <PenTool size={13} /> Draw Signature
+            <PenTool size={13} /> Draw
           </button>
           <button
             type="button"
@@ -127,14 +128,14 @@ export function SignaturePad({ onSign, onCancel, signerName = '' }: SignaturePad
               mode === 'type' ? 'bg-brand-cyan/20 text-brand-cyan font-semibold' : 'text-text-muted hover:text-white'
             }`}
           >
-            <Type size={13} /> Type Signature
+            <Type size={13} /> Type
           </button>
         </div>
       </div>
 
       {mode === 'draw' ? (
         <div className="space-y-2">
-          <div className="relative border border-white/20 rounded-xl bg-black/60 overflow-hidden touch-none">
+          <div className="relative border border-white/20 rounded-xl bg-white overflow-hidden touch-none">
             <canvas
               ref={canvasRef}
               className="w-full h-36 cursor-crosshair"
@@ -147,11 +148,11 @@ export function SignaturePad({ onSign, onCancel, signerName = '' }: SignaturePad
               onTouchEnd={stopDrawing}
             />
             {!hasDrawn && (
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-xs text-text-muted/60 select-none">
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-xs text-slate-500 select-none">
                 Sign with finger or mouse here
               </div>
             )}
-            <div className="absolute bottom-2 left-4 right-4 border-b border-white/10 pointer-events-none" />
+            <div className="absolute bottom-2 left-4 right-4 border-b border-slate-300 pointer-events-none" />
           </div>
           <div className="flex justify-between items-center text-xs">
             <span className="text-text-muted">Sign above the line</span>
@@ -168,13 +169,13 @@ export function SignaturePad({ onSign, onCancel, signerName = '' }: SignaturePad
         <div className="space-y-2">
           <input
             type="text"
-            placeholder="Type your legal full name"
+            placeholder="Full name"
             value={typedName}
             onChange={(e) => setTypedName(e.target.value)}
             className="input-studio text-sm w-full"
           />
           {typedName && (
-            <div className="p-4 rounded-xl border border-white/10 bg-black/60 text-center font-serif italic text-2xl text-brand-cyan select-none">
+            <div className="p-4 rounded-xl border border-white/10 bg-white text-center font-serif italic text-2xl text-slate-900 select-none">
               {typedName}
             </div>
           )}
@@ -193,7 +194,7 @@ export function SignaturePad({ onSign, onCancel, signerName = '' }: SignaturePad
           disabled={mode === 'draw' ? !hasDrawn : !typedName.trim()}
           onClick={handleConfirm}
         >
-          <Check size={14} className="mr-1" /> Confirm & Apply Signature
+          <Check size={14} className="mr-1" /> Sign
         </Button>
       </div>
     </div>

@@ -146,6 +146,18 @@ export const en = {
   'auth.activate': 'Activate account',
 
   // Portal
+  'contracts.title': 'Split sheets',
+  'contracts.signedCount': '{n} of {total} signed',
+  'contracts.complete': 'Signed by everyone',
+  'contracts.waiting': 'Waiting for signatures',
+  'contracts.master': 'Master',
+  'contracts.publishing': 'Publishing',
+  'contracts.inPerson': 'Signed at the studio with {name}',
+  'contracts.signMine': 'I have checked this, sign',
+  'contracts.notSigned': 'Not signed yet',
+  'contracts.signedToast': 'Signed',
+  'contracts.locked': 'Everyone has signed. This sheet can no longer be changed.',
+  'contracts.print': 'Print',
   'portal.title': 'My account',
   'portal.overview': 'Overview',
   'portal.bookings': 'Bookings',
