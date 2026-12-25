@@ -28,9 +28,14 @@ export default function MyProject({ params }: { params: Promise<{ id: string }> 
         {p.description && <p className="text-sm text-text-muted mt-1 whitespace-pre-line">{p.description}</p>}
         {p.dueDate && <p className="text-xs text-outline mt-1">Due {formatDate(`${p.dueDate}T12:00:00Z`, 'UTC', locale)}</p>}
       </div>
-      <ol className="flex gap-1 overflow-x-auto">
+      <ol className="flex gap-1 overflow-x-auto no-scrollbar">
         {STAGES.map((s, i) => (
-          <li key={s} className={`flex-1 min-w-24 text-center text-xs py-2 rounded ${i <= stageIndex ? 'bg-brand-purple/25 text-text-primary' : 'bg-white/5 text-outline'}`}>
+          <li
+            key={s}
+            ref={i === stageIndex ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'center' }) : undefined}
+            aria-current={i === stageIndex ? 'step' : undefined}
+            className={`flex-1 min-w-24 text-center text-xs py-2 rounded ${i === stageIndex ? 'bg-brand-purple text-white font-semibold' : i < stageIndex ? 'bg-brand-purple/25 text-text-primary' : 'bg-white/5 text-outline'}`}
+          >
             {STAGE_LABEL[s]}
           </li>
         ))}
