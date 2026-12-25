@@ -5,8 +5,8 @@ import { createPortal } from 'react-dom'
 import { AlertTriangle, Loader2, Upload, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
-import type { BookingStatus } from '@/lib/api'
-import { useI18n } from '@/lib/i18n'
+import { useI18n, type MessageKey } from '@/lib/i18n'
+import { en } from '@/lib/i18n/en'
 import { initials } from '@/lib/format'
 
 export function errorMessage(err: unknown): string {
@@ -220,8 +220,8 @@ export function Badge({ status, label }: { status: string; label?: string }) {
   const { t } = useI18n()
   const text =
     label ??
-    (['PENDING_DEPOSIT', 'PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'].includes(status)
-      ? t(`status.${status as BookingStatus}`)
+    (`status.${status}` in en
+      ? t(`status.${status}` as MessageKey)
       : status.replace(/_/g, ' ').toLowerCase())
   return <span className={`chip ${STATUS_STYLE[status] ?? 'chip-purple'}`}>{text}</span>
 }
