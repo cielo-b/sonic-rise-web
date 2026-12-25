@@ -3,15 +3,16 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { Play, Pause, RotateCcw, Volume2, VolumeX, Download, Trash2, Plus, Music2, Sliders } from 'lucide-react'
 import { toast } from 'sonner'
-import { api, type DeliverableDetail, type StemTrack } from '@/lib/api'
+import { api, type DeliverableDetail, type PlayableStem } from '@/lib/api'
 import { bytes, timecode } from '@/lib/format'
-import { Button, Card, ConfirmationModal, Field, Input } from './ui'
+import { Button, Card, ConfirmationModal, Field, Input, errorMessage } from './ui'
 
 interface StemsMixerProps {
   deliverableId: string
   versionId: string
-  stems: StemTrack[]
-  isStaff: boolean
+  stems: PlayableStem[]
+  canEdit: boolean
+  canDownload: boolean
   onStemsUpdated: (d: DeliverableDetail) => void
 }
 
@@ -21,7 +22,7 @@ interface TrackState {
   isSoloed: boolean
 }
 
-export function StemsMixer({ deliverableId, versionId, stems, isStaff, onStemsUpdated }: StemsMixerProps) {
+export function StemsMixer({ deliverableId, versionId, stems, canEdit, canDownload, onStemsUpdated }: StemsMixerProps) {
   const [isPlaying, setIsPlaying] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
@@ -34,52 +35,25 @@ export function StemsMixer({ deliverableId, versionId, stems, isStaff, onStemsUp
   const [stemName, setStemName] = useState('')
   const [stemFile, setStemFile] = useState<File | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
-  const [stemToDelete, setStemToDelete] = useState<StemTrack | null>(null)
+  const [stemToDelete, setStemToDelete] = useState<PlayableStem | null>(null)
 
   // Map of audio elements keyed by stem ID
   const audioRefs = useRef<Record<string, HTMLAudioElement | null>>({})
 
-  // Initialize track states
+  // Follow the longest stem while playing, and pull back any that drift.
   useEffect(() => {
-    setTrackStates((prev) => {
-      const next = { ...prev }
-      stems.forEach((stem) => {
-        if (!next[stem.id]) {
-          next[stem.id] = { volume: 0.85, isMuted: false, isSoloed: false }
-        }
-      })
-      return next
-    })
-  }, [stems])
-
-  // Sync duration and current time from first active audio element
-  useEffect(() => {
-    const primaryId = stems[0]?.id
-    const primaryAudio = primaryId ? audioRefs.current[primaryId] : null
-    if (!primaryAudio) return
-
-    const handleLoadedMetadata = () => {
-      if (primaryAudio.duration) setDuration(primaryAudio.duration)
-    }
-    const handleTimeUpdate = () => {
-      setCurrentTime(primaryAudio.currentTime)
-    }
-    const handleEnded = () => {
-      setIsPlaying(false)
-    }
-
-    primaryAudio.addEventListener('loadedmetadata', handleLoadedMetadata)
-    primaryAudio.addEventListener('timeupdate', handleTimeUpdate)
-    primaryAudio.addEventListener('ended', handleEnded)
-
-    if (primaryAudio.duration) setDuration(primaryAudio.duration)
-
-    return () => {
-      primaryAudio.removeEventListener('loadedmetadata', handleLoadedMetadata)
-      primaryAudio.removeEventListener('timeupdate', handleTimeUpdate)
-      primaryAudio.removeEventListener('ended', handleEnded)
-    }
-  }, [stems])
+    if (!isPlaying) return
+    const timer = setInterval(() => {
+      const all = stems.flatMap((s) => audioRefs.current[s.id] ?? [])
+      const lead = all.reduce<HTMLAudioElement | null>((a, b) => (!a || b.duration > a.duration ? b : a), null)
+      if (!lead) return
+      setCurrentTime(lead.currentTime)
+      if (lead.ended) setIsPlaying(false)
+      for (const a of all)
+        if (a !== lead && !a.ended && Math.abs(a.currentTime - lead.currentTime) > 0.1) a.currentTime = lead.currentTime
+    }, 250)
+    return () => clearInterval(timer)
+  }, [isPlaying, stems])
 
   // Compute effective volume for each track based on Solo & Mute & Master
   const updateAudioVolumes = useCallback(() => {
@@ -98,6 +72,7 @@ export function StemsMixer({ deliverableId, versionId, stems, isStaff, onStemsUp
       } else {
         audio.volume = state.volume * effectiveMaster
       }
+      audio.muted = audio.volume === 0 // iOS ignores volume but respects mute
     })
   }, [stems, trackStates, masterVolume, isMasterMuted])
 
@@ -116,7 +91,7 @@ export function StemsMixer({ deliverableId, versionId, stems, isStaff, onStemsUp
       stems.forEach((s) => {
         const audio = audioRefs.current[s.id]
         if (audio) {
-          audio.currentTime = currentTime
+          audio.currentTime = currentTime >= duration ? 0 : currentTime
           void audio.play().catch(() => {})
         }
       })
@@ -184,8 +159,8 @@ export function StemsMixer({ deliverableId, versionId, stems, isStaff, onStemsUp
       setStemFile(null)
       setShowAddStem(false)
       onStemsUpdated(updated)
-    } catch {
-      toast.error('Failed to upload stem file')
+    } catch (err) {
+      toast.error(errorMessage(err))
     } finally {
       setUploading(false)
       setUploadProgress(null)
@@ -199,14 +174,14 @@ export function StemsMixer({ deliverableId, versionId, stems, isStaff, onStemsUp
       toast.success(`Removed stem "${name}"`)
       onStemsUpdated(updated)
       setStemToDelete(null)
-    } catch {
-      toast.error('Failed to remove stem')
+    } catch (err) {
+      toast.error(errorMessage(err))
     } finally {
       setDeletingId(null)
     }
   }
 
-  if (stems.length === 0 && !isStaff) {
+  if (stems.length === 0 && !canEdit) {
     return null
   }
 
@@ -220,16 +195,16 @@ export function StemsMixer({ deliverableId, versionId, stems, isStaff, onStemsUp
           </div>
           <div>
             <h3 className="font-headline font-semibold text-lg flex items-center gap-2">
-              Multi-Track Stems Mixer
+              Stems
               <span className="text-xs px-2 py-0.5 rounded-full bg-brand-purple/20 text-brand-purple border border-brand-purple/40 font-mono">
                 {stems.length} {stems.length === 1 ? 'Stem' : 'Stems'}
               </span>
             </h3>
-            <p className="text-xs text-text-muted">Solo, mute, and adjust level per individual studio stem channel</p>
+            <p className="text-xs text-text-muted">Listen to each part on its own or change the balance.</p>
           </div>
         </div>
 
-        {isStaff && (
+        {canEdit && (
           <Button
             variant={showAddStem ? 'quiet' : 'glass'}
             size="sm"
@@ -241,7 +216,7 @@ export function StemsMixer({ deliverableId, versionId, stems, isStaff, onStemsUp
       </div>
 
       {/* Staff Add Stem Modal / Drawer */}
-      {showAddStem && isStaff && (
+      {showAddStem && canEdit && (
         <form onSubmit={handleUploadStem} className="p-4 rounded-xl border border-brand-purple/30 bg-black/40 space-y-3">
           <p className="text-sm font-semibold text-text-primary">Upload New Stem Track</p>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -278,7 +253,7 @@ export function StemsMixer({ deliverableId, versionId, stems, isStaff, onStemsUp
       {stems.length === 0 ? (
         <div className="text-center py-8 text-sm text-text-muted border border-dashed border-white/10 rounded-xl">
           <Music2 size={32} className="mx-auto mb-2 opacity-30" />
-          No isolated stems have been uploaded for this version yet.
+          No stems for this version yet.
         </div>
       ) : (
         <>
@@ -353,7 +328,6 @@ export function StemsMixer({ deliverableId, versionId, stems, isStaff, onStemsUp
           <div className="space-y-2">
             {stems.map((stem, index) => {
               const state = trackStates[stem.id] || { volume: 0.85, isMuted: false, isSoloed: false }
-              const isDeleting = deletingId === stem.id
 
               return (
                 <div
@@ -373,6 +347,10 @@ export function StemsMixer({ deliverableId, versionId, stems, isStaff, onStemsUp
                     }}
                     src={stem.url}
                     preload="metadata"
+                    onLoadedMetadata={(e) => {
+                      const length = e.currentTarget.duration
+                      setDuration((d) => Math.max(d, length))
+                    }}
                   />
 
                   {/* Left: Track Name & Channel Number */}
@@ -434,7 +412,7 @@ export function StemsMixer({ deliverableId, versionId, stems, isStaff, onStemsUp
 
                   {/* Actions: Download & Delete */}
                   <div className="flex items-center gap-1">
-                    {stem.url && (
+                    {canDownload && (
                       <a
                         href={stem.url}
                         download={stem.fileName}
@@ -446,7 +424,7 @@ export function StemsMixer({ deliverableId, versionId, stems, isStaff, onStemsUp
                         <Download size={14} />
                       </a>
                     )}
-                    {isStaff && (
+                    {canEdit && (
                       <button
                         type="button"
                         onClick={() => setStemToDelete(stem)}

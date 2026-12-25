@@ -4,14 +4,18 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { Play, Pause, RotateCcw, RotateCw, Volume2, VolumeX, Repeat } from 'lucide-react'
 import { timecode } from '@/lib/format'
 
+/** Decoding holds the whole file in memory uncompressed, so skip very large ones. */
+const MAX_DECODE_BYTES = 80 * 1024 * 1024
+
 interface WaveformPlayerProps {
   url: string
+  sizeBytes: number
   audioRef: React.RefObject<HTMLAudioElement | null>
   commentMarkers?: { id: string; atSeconds: number; body: string; authorName?: string }[]
   onSeek?: (seconds: number) => void
 }
 
-export function WaveformPlayer({ url, audioRef, commentMarkers = [], onSeek }: WaveformPlayerProps) {
+export function WaveformPlayer({ url, sizeBytes, audioRef, commentMarkers = [], onSeek }: WaveformPlayerProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const [isPlaying, setIsPlaying] = useState(false)
@@ -31,6 +35,7 @@ export function WaveformPlayer({ url, audioRef, commentMarkers = [], onSeek }: W
     let cancelled = false
 
     async function loadWaveform() {
+      if (sizeBytes > MAX_DECODE_BYTES) return
       try {
         const response = await fetch(url)
         const arrayBuffer = await response.arrayBuffer()
@@ -61,13 +66,7 @@ export function WaveformPlayer({ url, audioRef, commentMarkers = [], onSeek }: W
         setPeaks(normalized)
         audioCtx.close()
       } catch {
-        // Fallback: Generate pseudo-realistic waveform pattern
-        const pseudoPeaks: number[] = []
-        for (let i = 0; i < 140; i++) {
-          const v = Math.sin(i * 0.1) * 0.35 + Math.cos(i * 0.05) * 0.25 + Math.random() * 0.3 + 0.15
-          pseudoPeaks.push(Math.max(0.18, Math.min(0.92, v)))
-        }
-        setPeaks(pseudoPeaks)
+        setPeaks([]) // unreadable: show a plain progress bar
       }
     }
 
@@ -75,7 +74,7 @@ export function WaveformPlayer({ url, audioRef, commentMarkers = [], onSeek }: W
     return () => {
       cancelled = true
     }
-  }, [url])
+  }, [url, sizeBytes])
 
   // Attach audio element event listeners
   useEffect(() => {
@@ -138,11 +137,13 @@ export function WaveformPlayer({ url, audioRef, commentMarkers = [], onSeek }: W
     const barWidth = Math.max(2, (rect.width - totalGap) / barCount)
     const progress = duration > 0 ? currentTime / duration : 0
     const progressX = progress * rect.width
+    const css = getComputedStyle(canvas)
+    const accent = css.getPropertyValue('--accent').trim() || '#00D4FF'
+    const brand = css.getPropertyValue('--brand').trim() || '#7C3AED'
 
     for (let i = 0; i < barCount; i++) {
       const x = i * (barWidth + 2)
-      const heightFrac = peaks[i] || (0.2 + 0.6 * Math.abs(Math.sin(i * 0.15)))
-      const barHeight = Math.max(6, heightFrac * (rect.height - 12))
+      const barHeight = Math.max(6, (peaks[i] ?? 0) * (rect.height - 12))
       const y = (rect.height - barHeight) / 2
 
       ctx.beginPath()
@@ -161,8 +162,8 @@ export function WaveformPlayer({ url, audioRef, commentMarkers = [], onSeek }: W
       if (x + barWidth <= progressX) {
         // Played gradient: bright cyan to purple
         const grad = ctx.createLinearGradient(0, y, 0, y + barHeight)
-        grad.addColorStop(0, '#06b6d4')
-        grad.addColorStop(1, '#a855f7')
+        grad.addColorStop(0, accent)
+        grad.addColorStop(1, brand)
         ctx.fillStyle = grad
       } else {
         // Unplayed: translucent slate
@@ -174,9 +175,9 @@ export function WaveformPlayer({ url, audioRef, commentMarkers = [], onSeek }: W
     // Playhead line
     if (progressX > 0 && progressX < rect.width) {
       ctx.beginPath()
-      ctx.strokeStyle = '#22d3ee'
+      ctx.strokeStyle = accent
       ctx.lineWidth = 2
-      ctx.shadowColor = '#06b6d4'
+      ctx.shadowColor = accent
       ctx.shadowBlur = 8
       ctx.moveTo(progressX, 2)
       ctx.lineTo(progressX, rect.height - 2)
@@ -327,7 +328,7 @@ export function WaveformPlayer({ url, audioRef, commentMarkers = [], onSeek }: W
                   seekTo(marker.atSeconds)
                 }}
               >
-                <div className="h-full w-0.5 bg-brand-yellow/80 hover:bg-brand-yellow transition-colors" />
+                <div className="h-full w-0.5 bg-amber-300/80 hover:bg-amber-300 transition-colors" />
                 <button
                   type="button"
                   title={`Note at ${timecode(marker.atSeconds)}: ${marker.body}`}
@@ -338,7 +339,7 @@ export function WaveformPlayer({ url, audioRef, commentMarkers = [], onSeek }: W
                     })
                   }
                   onMouseLeave={() => setActiveTooltip(null)}
-                  className="absolute -top-1 -translate-x-1/2 w-4 h-4 rounded-full bg-brand-yellow border-2 border-surface-lowest flex items-center justify-center text-[8px] font-bold text-black shadow-md hover:scale-125 transition-transform"
+                  className="absolute -top-1 -translate-x-1/2 w-4 h-4 rounded-full bg-amber-300 border-2 border-surface-lowest flex items-center justify-center text-[8px] font-bold text-black shadow-md hover:scale-125 transition-transform"
                 >
                   ●
                 </button>
@@ -349,10 +350,9 @@ export function WaveformPlayer({ url, audioRef, commentMarkers = [], onSeek }: W
         {/* Active Comment Pin Floating Tooltip */}
         {activeTooltip && (
           <div
-            className="absolute -top-9 -translate-x-1/2 z-20 pointer-events-none rounded-md bg-neutral-900 border border-brand-yellow/40 px-2 py-1 text-xs text-white shadow-xl max-w-xs truncate"
+            className="absolute -top-9 -translate-x-1/2 z-20 pointer-events-none rounded-md bg-neutral-900 border border-amber-300/40 px-2 py-1 text-xs text-white shadow-xl max-w-xs truncate"
             style={{ left: `${activeTooltip.x}%` }}
           >
-            <span className="text-brand-yellow font-bold mr-1">💬</span>
             {activeTooltip.text}
           </div>
         )}
