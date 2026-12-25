@@ -65,7 +65,7 @@ export default function PortalHome() {
 
       {openQuotes.length > 0 && (
         <section className="space-y-3">
-          <h2 className="font-headline text-lg font-semibold">Quotes to answer</h2>
+          <h2 className="font-headline text-lg font-semibold">{t('portal.quotesToAnswer')}</h2>
           {openQuotes.map((q) => (
             <Link key={q.id} href={`/portal/quotes/${q.id}`}>
               <Card className="p-4 flex justify-between items-center hover:border-brand-purple/40">

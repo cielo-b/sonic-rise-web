@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, useCallback } from 'react'
+import { useI18n } from '@/lib/i18n'
 import { Play, Pause, RotateCcw, Volume2, VolumeX, Download, Trash2, Plus, Music2, Sliders } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, type DeliverableDetail, type PlayableStem } from '@/lib/api'
@@ -23,6 +24,7 @@ interface TrackState {
 }
 
 export function StemsMixer({ deliverableId, versionId, stems, canEdit, canDownload, onStemsUpdated }: StemsMixerProps) {
+  const { t } = useI18n()
   const [isPlaying, setIsPlaying] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
@@ -141,7 +143,7 @@ export function StemsMixer({ deliverableId, versionId, stems, canEdit, canDownlo
   const handleUploadStem = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!stemFile || !stemName.trim()) {
-      toast.error('Please enter a track name and choose an audio stem file')
+      toast.error('Add a track name and choose an audio file')
       return
     }
     setUploading(true)
@@ -195,12 +197,12 @@ export function StemsMixer({ deliverableId, versionId, stems, canEdit, canDownlo
           </div>
           <div>
             <h3 className="font-headline font-semibold text-lg flex items-center gap-2">
-              Stems
+              {t('stems.title')}
               <span className="text-xs px-2 py-0.5 rounded-full bg-brand-purple/20 text-brand-purple border border-brand-purple/40 font-mono">
-                {stems.length} {stems.length === 1 ? 'Stem' : 'Stems'}
+                {stems.length}
               </span>
             </h3>
-            <p className="text-xs text-text-muted">Listen to each part on its own or change the balance.</p>
+            <p className="text-xs text-text-muted">{t('stems.sub')}</p>
           </div>
         </div>
 
@@ -210,7 +212,7 @@ export function StemsMixer({ deliverableId, versionId, stems, canEdit, canDownlo
             size="sm"
             onClick={() => setShowAddStem(!showAddStem)}
           >
-            <Plus size={14} className="mr-1" /> {showAddStem ? 'Cancel' : 'Add Stem Track'}
+            <Plus size={14} className="mr-1" /> {showAddStem ? 'Cancel' : 'Add stem'}
           </Button>
         )}
       </div>
@@ -218,9 +220,9 @@ export function StemsMixer({ deliverableId, versionId, stems, canEdit, canDownlo
       {/* Staff Add Stem Modal / Drawer */}
       {showAddStem && canEdit && (
         <form onSubmit={handleUploadStem} className="p-4 rounded-xl border border-brand-purple/30 bg-black/40 space-y-3">
-          <p className="text-sm font-semibold text-text-primary">Upload New Stem Track</p>
+          <p className="text-sm font-semibold text-text-primary">Add a stem</p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Track / Channel Name" hint="e.g., Lead Vocals, 808 Bass, Synth Lead">
+            <Field label="Track name" hint="e.g. Lead vocals, Bass, Drums">
               <Input
                 placeholder="Track name"
                 value={stemName}
@@ -228,7 +230,7 @@ export function StemsMixer({ deliverableId, versionId, stems, canEdit, canDownlo
                 required
               />
             </Field>
-            <Field label="Audio File" hint="WAV, MP3, FLAC, AIFF">
+            <Field label="Audio file" hint="WAV, MP3, FLAC, AIFF">
               <input
                 type="file"
                 accept="audio/*,.wav,.mp3,.flac,.aiff"
@@ -244,7 +246,7 @@ export function StemsMixer({ deliverableId, versionId, stems, canEdit, canDownlo
               loading={uploading}
               disabled={!stemFile || !stemName.trim()}
             >
-              {uploadProgress !== null ? `Uploading ${uploadProgress}%` : 'Upload Stem'}
+              {uploadProgress !== null ? `Uploading ${uploadProgress}%` : 'Upload'}
             </Button>
           </div>
         </form>
@@ -264,7 +266,7 @@ export function StemsMixer({ deliverableId, versionId, stems, canEdit, canDownlo
                 type="button"
                 onClick={togglePlay}
                 className="w-10 h-10 rounded-full bg-brand-cyan text-black font-bold flex items-center justify-center hover:scale-105 active:scale-95 transition-transform shadow-[0_0_15px_rgba(6,182,212,0.4)]"
-                title={isPlaying ? 'Pause All Stems' : 'Play All Stems'}
+                title={isPlaying ? t('player.pause') : t('player.play')}
               >
                 {isPlaying ? <Pause size={18} className="fill-current" /> : <Play size={18} className="fill-current ml-0.5" />}
               </button>
@@ -273,7 +275,7 @@ export function StemsMixer({ deliverableId, versionId, stems, canEdit, canDownlo
                 type="button"
                 onClick={() => seekAll(0)}
                 className="p-2 text-text-muted hover:text-white hover:bg-white/5 rounded-lg transition-colors"
-                title="Restart from beginning"
+                title={t('player.restart')}
               >
                 <RotateCcw size={16} />
               </button>
@@ -301,7 +303,7 @@ export function StemsMixer({ deliverableId, versionId, stems, canEdit, canDownlo
 
             {/* Master Volume */}
             <div className="flex items-center gap-2">
-              <span className="text-xs text-text-muted font-medium">Master:</span>
+              <span className="text-xs text-text-muted font-medium">{t('stems.master')}</span>
               <button
                 type="button"
                 onClick={() => setIsMasterMuted(!isMasterMuted)}
@@ -374,7 +376,7 @@ export function StemsMixer({ deliverableId, versionId, stems, canEdit, canDownlo
                           ? 'bg-yellow-400 text-black shadow-[0_0_10px_rgba(250,204,21,0.5)]'
                           : 'bg-white/10 text-text-muted hover:text-white hover:bg-white/15'
                       }`}
-                      title="Solo track"
+                      title={t('player.solo')}
                     >
                       S
                     </button>
@@ -387,7 +389,7 @@ export function StemsMixer({ deliverableId, versionId, stems, canEdit, canDownlo
                           ? 'bg-rose-500 text-white shadow-[0_0_10px_rgba(244,63,94,0.5)]'
                           : 'bg-white/10 text-text-muted hover:text-white hover:bg-white/15'
                       }`}
-                      title="Mute track"
+                      title={t('player.mute')}
                     >
                       M
                     </button>
@@ -419,7 +421,7 @@ export function StemsMixer({ deliverableId, versionId, stems, canEdit, canDownlo
                         target="_blank"
                         rel="noopener noreferrer"
                         className="p-1.5 rounded text-text-muted hover:text-white hover:bg-white/10 transition-colors"
-                        title="Download stem audio file"
+                        title={t('common.download')}
                       >
                         <Download size={14} />
                       </a>
@@ -447,7 +449,7 @@ export function StemsMixer({ deliverableId, versionId, stems, canEdit, canDownlo
         open={!!stemToDelete}
         onClose={() => setStemToDelete(null)}
         loading={!!deletingId}
-        title="Delete Audio Stem"
+        title="Delete stem"
         message={`Are you sure you want to remove "${stemToDelete?.name}"? This audio track will be removed from this session.`}
         confirmText="Delete Stem"
         onConfirm={async () => {

@@ -114,7 +114,7 @@ export function DeliverableReview({ id }: { id: string }) {
         {d.description && <p className="text-sm text-text-muted whitespace-pre-line">{d.description}</p>}
 
         {d.versions.length === 0 ? (
-          <Card className="p-6 text-sm text-text-muted">No file uploaded yet.</Card>
+          <Card className="p-6 text-sm text-text-muted">{t('portal.noFile')}</Card>
         ) : (
           <Card className="p-5 space-y-4">
             <div className="flex flex-wrap items-center gap-3 justify-between">
@@ -168,8 +168,8 @@ export function DeliverableReview({ id }: { id: string }) {
         )}
 
         <Card className="p-5 space-y-4">
-          <p className="font-headline font-semibold flex items-center gap-2"><MessageSquare size={16} /> Notes</p>
-          {versionComments.length === 0 && <p className="text-sm text-text-muted">No notes yet.</p>}
+          <p className="font-headline font-semibold flex items-center gap-2"><MessageSquare size={16} /> {t('common.notes')}</p>
+          {versionComments.length === 0 && <p className="text-sm text-text-muted">{t('portal.noNotes')}</p>}
           <ul className="space-y-3">
             {versionComments.map((c) => (
               <li key={c.id} className={`flex gap-3 ${c.resolved ? 'opacity-50' : ''}`}>
@@ -225,7 +225,7 @@ export function DeliverableReview({ id }: { id: string }) {
                   variant="glass"
                   onClick={() => setAt(media.current ? Math.floor(media.current.currentTime) : null)}
                 >
-                  {at !== null ? t('portal.commentAt', { time: timecode(at) }) : 'Pin to current time'}
+                  {at !== null ? t('portal.commentAt', { time: timecode(at) }) : t('portal.pinTime')}
                 </Button>
               )}
               <Button type="submit" loading={busy === 'comment'} disabled={!comment.trim()}>{t('portal.addComment')}</Button>
@@ -254,7 +254,7 @@ export function DeliverableReview({ id }: { id: string }) {
                     })
                   }}
                 >
-                  <Textarea rows={3} value={changes} onChange={(e) => setChanges(e.target.value)} placeholder="What should change?" />
+                  <Textarea rows={3} value={changes} onChange={(e) => setChanges(e.target.value)} placeholder={t('portal.whatChange')} />
                   <Button type="submit" variant="glass" className="w-full" loading={busy === 'changes'} disabled={!changes.trim()}>
                     {t('portal.requestChanges')}
                   </Button>

@@ -51,7 +51,7 @@ function Profile() {
           <Field label={t('common.name')}><Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
           <Field label={t('common.email')}><Input value={user!.email} disabled /></Field>
           <Field label={t('common.phone')}><Input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
-          <Field label="Company"><Input value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} /></Field>
+          <Field label={t('portal.company')}><Input value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} /></Field>
           <Field label={t('nav.language')}>
             <Select value={form.preferredLocale} onChange={(e) => setForm({ ...form, preferredLocale: e.target.value })}>
               <option value="">—</option>
@@ -59,7 +59,7 @@ function Profile() {
             </Select>
           </Field>
         </div>
-        <Field label="Photo"><ImageUpload value={form.avatarUrl} onChange={(url) => setForm({ ...form, avatarUrl: url })} /></Field>
+        <Field label={t('portal.photo')}><ImageUpload value={form.avatarUrl} onChange={(url) => setForm({ ...form, avatarUrl: url })} /></Field>
         <Checkbox checked={form.marketingOptIn} onChange={(e) => setForm({ ...form, marketingOptIn: e.target.checked })} label={t('auth.marketing')} />
         <Button type="submit" loading={busy}>{t('common.save')}</Button>
       </form>
@@ -79,7 +79,7 @@ function Password() {
       await api.me.update({ password: next, currentPassword: current })
       setCurrent('')
       setNext('')
-      toast.success('Password changed')
+      toast.success(t('portal.passwordChanged'))
     } catch (err) {
       toast.error(errorMessage(err))
     } finally {
@@ -96,6 +96,7 @@ function Password() {
 }
 
 function TwoFactor() {
+  const { t } = useI18n()
   const { user, refresh } = useAuth()
   const [setup, setSetup] = useState<{ secret: string; qrDataUrl: string } | null>(null)
   const [code, setCode] = useState('')
@@ -112,25 +113,25 @@ function TwoFactor() {
   }
   return (
     <div className="space-y-3 border-t border-white/10 pt-5">
-      <p className="font-medium">Two-step verification {user!.twoFaEnabled && <span className="chip chip-success ml-2">On</span>}</p>
+      <p className="font-medium">{t('twofa.title')} {user!.twoFaEnabled && <span className="chip chip-success ml-2">{t('twofa.on')}</span>}</p>
       {!user!.twoFaEnabled && !setup && (
-        <Button variant="glass" loading={busy} onClick={() => run(async () => setSetup(await api.auth.twoFaSetup()))}>Set up with an authenticator app</Button>
+        <Button variant="glass" loading={busy} onClick={() => run(async () => setSetup(await api.auth.twoFaSetup()))}>{t('twofa.setup')}</Button>
       )}
       {setup && (
         <div className="space-y-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- QR data URL */}
-          <img src={setup.qrDataUrl} alt="QR code for your authenticator app" className="w-40 h-40 bg-white p-2 rounded-lg" />
-          <p className="text-xs text-text-muted">Or enter this key: <code className="font-mono">{setup.secret}</code></p>
+          <img src={setup.qrDataUrl} alt={t('twofa.qr')} className="w-40 h-40 bg-white p-2 rounded-lg" />
+          <p className="text-xs text-text-muted">{t('twofa.key')} <code className="font-mono">{setup.secret}</code></p>
           <div className="flex gap-2">
             <Input inputMode="numeric" maxLength={6} placeholder="123456" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} className="max-w-40" />
-            <Button loading={busy} disabled={code.length !== 6} onClick={() => run(async () => { await api.auth.twoFaEnable(code); setSetup(null); setCode(''); refresh(); toast.success('Two-step verification is on') })}>Turn on</Button>
+            <Button loading={busy} disabled={code.length !== 6} onClick={() => run(async () => { await api.auth.twoFaEnable(code); setSetup(null); setCode(''); refresh(); toast.success(t('twofa.isOn')) })}>{t('twofa.turnOn')}</Button>
           </div>
         </div>
       )}
       {user!.twoFaEnabled && (
         <div className="flex gap-2">
-          <Input inputMode="numeric" maxLength={6} placeholder="Code to turn off" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} className="max-w-48" />
-          <Button variant="danger" loading={busy} disabled={code.length !== 6} onClick={() => run(async () => { await api.auth.twoFaDisable(code); setCode(''); refresh(); toast.success('Two-step verification is off') })}>Turn off</Button>
+          <Input inputMode="numeric" maxLength={6} placeholder={t('twofa.codeOff')} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} className="max-w-48" />
+          <Button variant="danger" loading={busy} disabled={code.length !== 6} onClick={() => run(async () => { await api.auth.twoFaDisable(code); setCode(''); refresh(); toast.success(t('twofa.isOff')) })}>{t('twofa.turnOff')}</Button>
         </div>
       )}
     </div>
@@ -139,17 +140,17 @@ function TwoFactor() {
 
 function Sessions() {
   const { studio } = useStudio()
-  const { locale } = useI18n()
+  const { t, locale } = useI18n()
   const q = useQuery({ queryKey: ['sessions'], queryFn: api.auth.sessions })
   const tz = studio?.timezone ?? 'Africa/Kigali'
   return (
     <div className="space-y-3 border-t border-white/10 pt-5">
-      <p className="font-medium">Signed-in devices</p>
+      <p className="font-medium">{t('portal.devices')}</p>
       <ul className="space-y-2 text-sm">
         {q.data?.map((s) => (
           <li key={s.id} className="flex justify-between gap-3">
-            <span>{s.device ?? 'Device'} <span className="text-outline text-xs">{s.ipAddress} · {formatDateTime(s.createdAt, tz, locale)}</span></span>
-            <Button variant="quiet" onClick={async () => { await api.auth.revokeSession(s.id); void q.refetch() }}>Sign out</Button>
+            <span>{s.device ?? t('portal.device')} <span className="text-outline text-xs">{s.ipAddress} · {formatDateTime(s.createdAt, tz, locale)}</span></span>
+            <Button variant="quiet" onClick={async () => { await api.auth.revokeSession(s.id); void q.refetch() }}>{t('portal.signOut')}</Button>
           </li>
         ))}
       </ul>
@@ -167,7 +168,7 @@ function Privacy() {
   return (
     <Card className="p-6 space-y-4">
       <h2 className="font-headline font-semibold">{t('portal.privacy')}</h2>
-      <p className="text-sm text-text-muted">{studio.name} keeps your details to manage your bookings, projects and payments.</p>
+      <p className="text-sm text-text-muted">{t('portal.dataWhy', { studio: studio.name })}</p>
       <div className="flex flex-wrap gap-2">
         <Button
           variant="glass"
@@ -237,7 +238,7 @@ export function AccountSettings({ showPrivacy = true }: { showPrivacy?: boolean 
           <TwoFactor />
           <Sessions />
           <ConfirmButton variant="glass" onConfirm={async () => { logout(); window.location.href = '/login' }}>
-            Sign out of all devices
+            {t('portal.signOutAll')}
           </ConfirmButton>
         </Card>
         {showPrivacy && <Privacy />}

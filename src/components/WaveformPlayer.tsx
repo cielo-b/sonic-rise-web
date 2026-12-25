@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, useCallback } from 'react'
+import { useI18n } from '@/lib/i18n'
 import { Play, Pause, RotateCcw, RotateCw, Volume2, VolumeX, Repeat } from 'lucide-react'
 import { timecode } from '@/lib/format'
 
@@ -18,6 +19,7 @@ interface WaveformPlayerProps {
 export function WaveformPlayer({ url, sizeBytes, audioRef, commentMarkers = [], onSeek }: WaveformPlayerProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
+  const { t } = useI18n()
   const [isPlaying, setIsPlaying] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
@@ -365,7 +367,7 @@ export function WaveformPlayer({ url, sizeBytes, audioRef, commentMarkers = [], 
           <button
             type="button"
             onClick={() => skip(-10)}
-            title="Rewind 10 seconds"
+            title={t('player.back10')}
             className="p-2 rounded-lg text-text-muted hover:text-white hover:bg-white/5 transition-colors"
           >
             <RotateCcw size={16} />
@@ -375,7 +377,7 @@ export function WaveformPlayer({ url, sizeBytes, audioRef, commentMarkers = [], 
             type="button"
             onClick={togglePlay}
             className="w-11 h-11 rounded-full bg-gradient-to-tr from-brand-cyan to-brand-purple flex items-center justify-center text-black font-bold shadow-[0_0_20px_rgba(6,182,212,0.4)] hover:scale-105 active:scale-95 transition-transform"
-            aria-label={isPlaying ? 'Pause' : 'Play'}
+            aria-label={isPlaying ? t('player.pause') : t('player.play')}
           >
             {isPlaying ? <Pause size={20} className="fill-current" /> : <Play size={20} className="fill-current ml-0.5" />}
           </button>
@@ -383,7 +385,7 @@ export function WaveformPlayer({ url, sizeBytes, audioRef, commentMarkers = [], 
           <button
             type="button"
             onClick={() => skip(10)}
-            title="Fast forward 10 seconds"
+            title={t('player.fwd10')}
             className="p-2 rounded-lg text-text-muted hover:text-white hover:bg-white/5 transition-colors"
           >
             <RotateCw size={16} />
@@ -403,7 +405,7 @@ export function WaveformPlayer({ url, sizeBytes, audioRef, commentMarkers = [], 
             type="button"
             onClick={handleRateChange}
             className="px-2 py-1 rounded-md text-xs font-mono font-medium border border-white/10 text-text-muted hover:text-white hover:border-white/20 transition-colors"
-            title="Playback Speed"
+            title={t('player.speed')}
           >
             {playbackRate}x
           </button>
@@ -414,7 +416,7 @@ export function WaveformPlayer({ url, sizeBytes, audioRef, commentMarkers = [], 
             className={`p-1.5 rounded-md transition-colors ${
               isLooping ? 'bg-brand-cyan/20 text-brand-cyan border border-brand-cyan/40' : 'text-text-muted hover:text-white'
             }`}
-            title="Loop playback"
+            title={t('player.loop')}
           >
             <Repeat size={15} />
           </button>

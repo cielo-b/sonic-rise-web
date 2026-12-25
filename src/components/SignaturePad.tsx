@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState, useEffect } from 'react'
+import { useI18n } from '@/lib/i18n'
 import { RotateCcw, Check, PenTool, Type } from 'lucide-react'
 import { Button } from './ui'
 
@@ -15,6 +16,7 @@ interface SignaturePadProps {
 
 export function SignaturePad({ onSign, onCancel, signerName = '' }: SignaturePadProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const { t } = useI18n()
   const [isDrawing, setIsDrawing] = useState(false)
   const [hasDrawn, setHasDrawn] = useState(false)
   const [mode, setMode] = useState<'draw' | 'type'>('draw')
@@ -110,7 +112,7 @@ export function SignaturePad({ onSign, onCancel, signerName = '' }: SignaturePad
     <div className="space-y-4">
       {/* Mode Switcher */}
       <div className="flex items-center justify-between border-b border-white/10 pb-2">
-        <span className="text-xs text-text-muted">Signing as {signerName || 'yourself'}</span>
+        <span className="text-xs text-text-muted">{signerName && t('sign.as', { name: signerName })}</span>
         <div className="flex gap-2">
           <button
             type="button"
@@ -119,7 +121,7 @@ export function SignaturePad({ onSign, onCancel, signerName = '' }: SignaturePad
               mode === 'draw' ? 'bg-brand-cyan/20 text-brand-cyan font-semibold' : 'text-text-muted hover:text-white'
             }`}
           >
-            <PenTool size={13} /> Draw
+            <PenTool size={13} /> {t('sign.draw')}
           </button>
           <button
             type="button"
@@ -128,7 +130,7 @@ export function SignaturePad({ onSign, onCancel, signerName = '' }: SignaturePad
               mode === 'type' ? 'bg-brand-cyan/20 text-brand-cyan font-semibold' : 'text-text-muted hover:text-white'
             }`}
           >
-            <Type size={13} /> Type
+            <Type size={13} /> {t('sign.type')}
           </button>
         </div>
       </div>
@@ -149,19 +151,19 @@ export function SignaturePad({ onSign, onCancel, signerName = '' }: SignaturePad
             />
             {!hasDrawn && (
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-xs text-slate-500 select-none">
-                Sign with finger or mouse here
+                {t('sign.here')}
               </div>
             )}
             <div className="absolute bottom-2 left-4 right-4 border-b border-slate-300 pointer-events-none" />
           </div>
           <div className="flex justify-between items-center text-xs">
-            <span className="text-text-muted">Sign above the line</span>
+            <span className="text-text-muted">{t('sign.line')}</span>
             <button
               type="button"
               onClick={clearCanvas}
               className="flex items-center gap-1 text-text-muted hover:text-white transition-colors"
             >
-              <RotateCcw size={12} /> Clear
+              <RotateCcw size={12} /> {t('sign.clear')}
             </button>
           </div>
         </div>
@@ -169,7 +171,7 @@ export function SignaturePad({ onSign, onCancel, signerName = '' }: SignaturePad
         <div className="space-y-2">
           <input
             type="text"
-            placeholder="Full name"
+            placeholder={t('common.name')}
             value={typedName}
             onChange={(e) => setTypedName(e.target.value)}
             className="input-studio text-sm w-full"
@@ -186,7 +188,7 @@ export function SignaturePad({ onSign, onCancel, signerName = '' }: SignaturePad
       <div className="flex justify-end gap-2 pt-2 border-t border-white/10">
         {onCancel && (
           <Button variant="glass" size="sm" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </Button>
         )}
         <Button
@@ -194,7 +196,7 @@ export function SignaturePad({ onSign, onCancel, signerName = '' }: SignaturePad
           disabled={mode === 'draw' ? !hasDrawn : !typedName.trim()}
           onClick={handleConfirm}
         >
-          <Check size={14} className="mr-1" /> Sign
+          <Check size={14} className="mr-1" /> {t('sign.sign')}
         </Button>
       </div>
     </div>

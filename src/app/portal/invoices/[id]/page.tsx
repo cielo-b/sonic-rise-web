@@ -40,7 +40,7 @@ export default function MyInvoice({ params }: { params: Promise<{ id: string }> 
         <p className="text-sm text-text-muted">Billed to {inv.client.name}</p>
         <DocumentLines doc={inv} />
         {inv.notes && <p className="text-sm text-text-muted whitespace-pre-line">{inv.notes}</p>}
-        <Button variant="glass" onClick={() => window.print()} className="print:hidden">Print / save as PDF</Button>
+        <Button variant="glass" onClick={() => window.print()} className="print:hidden">{t('portal.print')}</Button>
       </Card>
       {payable && (
         <aside className="print:hidden">

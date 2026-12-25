@@ -14,10 +14,10 @@ export function DocumentLines({ doc }: { doc: Quote | Invoice }) {
       <table className="w-full text-sm min-w-[420px]">
         <thead>
           <tr className="text-left text-xs text-text-muted border-b border-white/10">
-            <th className="py-2 font-medium">Description</th>
-            <th className="py-2 font-medium text-right">Qty</th>
-            <th className="py-2 font-medium text-right">Price</th>
-            <th className="py-2 font-medium text-right">Amount</th>
+            <th className="py-2 font-medium">{t('doc.description')}</th>
+            <th className="py-2 font-medium text-right">{t('doc.qty')}</th>
+            <th className="py-2 font-medium text-right">{t('doc.price')}</th>
+            <th className="py-2 font-medium text-right">{t('doc.amount')}</th>
           </tr>
         </thead>
         <tbody>
@@ -33,8 +33,8 @@ export function DocumentLines({ doc }: { doc: Quote | Invoice }) {
         <tfoot className="text-right">
           {doc.discount > 0 && (
             <>
-              <tr><td colSpan={3} className="pt-3 text-text-muted">Subtotal</td><td className="pt-3 font-mono">{money(subtotal, doc.currency, locale)}</td></tr>
-              <tr><td colSpan={3} className="text-text-muted">Discount</td><td className="font-mono">−{money(doc.discount, doc.currency, locale)}</td></tr>
+              <tr><td colSpan={3} className="pt-3 text-text-muted">{t('doc.subtotal')}</td><td className="pt-3 font-mono">{money(subtotal, doc.currency, locale)}</td></tr>
+              <tr><td colSpan={3} className="text-text-muted">{t('doc.discount')}</td><td className="font-mono">−{money(doc.discount, doc.currency, locale)}</td></tr>
             </>
           )}
           <tr><td colSpan={3} className="pt-2 font-semibold">{t('common.total')}</td><td className="pt-2 font-mono font-bold">{money(doc.total, doc.currency, locale)}</td></tr>

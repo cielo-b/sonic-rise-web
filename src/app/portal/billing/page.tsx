@@ -20,12 +20,12 @@ export default function MyBilling() {
   return (
     <div className="grid gap-8 lg:grid-cols-2">
       <section className="space-y-3">
-        <h2 className="font-headline text-lg font-semibold">Invoices</h2>
+        <h2 className="font-headline text-lg font-semibold">{t('portal.invoices')}</h2>
         {invoices.data?.map((i) => (
           <Link key={i.id} href={`/portal/invoices/${i.id}`} className="glass-card rounded-xl p-4 flex justify-between items-center gap-3 hover:border-brand-purple/40">
             <div>
               <p className="font-medium">{i.displayNumber} · {i.title}</p>
-              <p className="text-xs text-text-muted">{i.issuedAt ? formatDate(i.issuedAt, studio.timezone, locale) : ''}{i.dueDate ? ` · due ${i.dueDate}` : ''}</p>
+              <p className="text-xs text-text-muted">{i.issuedAt ? formatDate(i.issuedAt, studio.timezone, locale) : ''}{i.dueDate ? ` · ${t('portal.dueOn', { date: formatDate(`${i.dueDate}T12:00:00Z`, 'UTC', locale) })}` : ''}</p>
             </div>
             <div className="text-right space-y-1">
               <Price amount={i.total} className="font-mono text-sm block" />
@@ -35,7 +35,7 @@ export default function MyBilling() {
         ))}
       </section>
       <section className="space-y-3">
-        <h2 className="font-headline text-lg font-semibold">Quotes</h2>
+        <h2 className="font-headline text-lg font-semibold">{t('portal.quotes')}</h2>
         {quotes.data?.map((q) => (
           <Link key={q.id} href={`/portal/quotes/${q.id}`} className="glass-card rounded-xl p-4 flex justify-between items-center gap-3 hover:border-brand-purple/40">
             <p className="font-medium">{q.displayNumber} · {q.title}</p>

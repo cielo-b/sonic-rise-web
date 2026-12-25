@@ -58,7 +58,7 @@ export function PayMobileMoney({
           } else if (Date.now() - startedAt > 4 * 60_000) {
             clearInterval(timer.current!)
             setState('failed')
-            setError('No answer from your phone. Check your mobile money balance and try again.')
+            setError(t('pay.noAnswer'))
           }
         } catch {
           /* keep polling */

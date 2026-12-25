@@ -36,7 +36,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       <div className="pt-16 container-studio py-10">
         <h1 className="font-headline text-3xl font-bold mt-6">{t('portal.title')}</h1>
         <p className="text-sm text-text-muted mt-1">{user.name}</p>
-        <nav className="flex gap-1 overflow-x-auto border-b border-white/10 mt-6 mb-8" aria-label="Account">
+        <nav className="flex gap-1 overflow-x-auto overflow-y-hidden no-scrollbar border-b border-white/10 mt-6 mb-8" aria-label="Account">
           {NAV.map((n) => {
             const active = n.href === '/portal' ? pathname === '/portal' : pathname.startsWith(n.href)
             return (
