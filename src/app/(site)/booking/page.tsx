@@ -156,15 +156,18 @@ function BookingFlow() {
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_340px] mt-8">
       <div>
-        <ol className="flex gap-2 mb-6 overflow-x-auto">
+        <p className="sm:hidden text-sm font-medium mb-2">{stepIndex + 1}/{STEPS.length} · {labels[step]}</p>
+        <ol className="flex gap-2 mb-6">
           {STEPS.map((s, i) => (
-            <li key={s}>
+            <li key={s} className="flex-1 sm:flex-none">
               <button
                 disabled={i > stepIndex || (i > 0 && !pkg)}
                 onClick={() => setStep(s)}
-                className={`chip ${i === stepIndex ? 'chip-purple' : i < stepIndex ? 'chip-success' : 'bg-white/5 text-outline'}`}
+                aria-label={`${i + 1}. ${labels[s]}`}
+                aria-current={i === stepIndex ? 'step' : undefined}
+                className={`chip whitespace-nowrap max-sm:w-full max-sm:justify-center ${i === stepIndex ? 'chip-purple' : i < stepIndex ? 'chip-success' : 'bg-white/5 text-outline'}`}
               >
-                {i < stepIndex && <Check size={11} />} {i + 1}. {labels[s]}
+                {i < stepIndex && <Check size={11} />} {i + 1}<span className="max-sm:hidden">. {labels[s]}</span>
               </button>
             </li>
           ))}
