@@ -5,7 +5,7 @@ import { useNow } from '@/lib/time'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { CheckCircle2, Circle, Plus } from 'lucide-react'
-import { api } from '@/lib/api'
+import { api, type TodaySession } from '@/lib/api'
 import { useAuth } from '@/context/AuthContext'
 import { useRequiredStudio } from '@/context/StudioContext'
 import { formatDate, formatTime, money } from '@/lib/format'
@@ -56,8 +56,30 @@ function Stat({ label, value, href }: { label: string; value: string | number; h
   )
 }
 
+function SessionList({ sessions, onOpen, showDate }: { sessions: TodaySession[]; onOpen: (id: string) => void; showDate?: boolean }) {
+  const { timezone } = useRequiredStudio()
+  return (
+    <ul className="divide-y divide-white/5">
+      {sessions.map((s) => (
+        <li key={s.id}>
+          <button onClick={() => onOpen(s.id)} className="w-full text-left py-3 flex flex-wrap items-center gap-x-3 gap-y-1 hover:bg-white/[0.02]">
+            <span className="font-mono text-sm">
+              {showDate && `${formatDate(s.startsAt, timezone)} · `}{formatTime(s.startsAt, timezone)}–{formatTime(s.endsAt, timezone)}
+            </span>
+            <span className="w-2 h-2 rounded-full" style={{ background: s.roomColor }} />
+            <span className="text-sm flex-1 min-w-40">
+              <span className="font-medium">{s.client ?? s.guestName}</span>
+              <span className="text-text-muted"> · {s.package} · {s.room}{s.engineer ? ` · ${s.engineer}` : ''}</span>
+            </span>
+            <Badge status={s.status} />
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export default function Today() {
-  const studio = useRequiredStudio()
   const { user, can } = useAuth()
   const today = useQuery({ queryKey: ['today'], queryFn: api.reports.today, refetchInterval: 60_000 })
   const now = useNow()
@@ -93,21 +115,13 @@ export default function Today() {
             {today.data.sessions.length === 0 ? (
               <p className="text-sm text-text-muted">No sessions today.</p>
             ) : (
-              <ul className="divide-y divide-white/5">
-                {today.data.sessions.map((s) => (
-                  <li key={s.id}>
-                    <button onClick={() => setOpenId(s.id)} className="w-full text-left py-3 flex flex-wrap items-center gap-3 hover:bg-white/[0.02]">
-                      <span className="font-mono text-sm w-28">{formatTime(s.startsAt, studio.timezone)}–{formatTime(s.endsAt, studio.timezone)}</span>
-                      <span className="w-2 h-2 rounded-full" style={{ background: s.roomColor }} />
-                      <span className="text-sm flex-1 min-w-40">
-                        <span className="font-medium">{s.client ?? s.guestName}</span>
-                        <span className="text-text-muted"> · {s.package} · {s.room}{s.engineer ? ` · ${s.engineer}` : ''}</span>
-                      </span>
-                      <Badge status={s.status} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <SessionList sessions={today.data.sessions} onOpen={setOpenId} />
+            )}
+            {today.data.upcoming.length > 0 && (
+              <>
+                <p className="text-xs font-semibold text-text-muted mt-5 pt-4 border-t border-white/10">Coming up</p>
+                <SessionList sessions={today.data.upcoming} onOpen={setOpenId} showDate />
+              </>
             )}
           </Card>
 

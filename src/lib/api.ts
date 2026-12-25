@@ -511,22 +511,26 @@ export interface ReportsOverview {
   monthly: { month: string; revenue: number; bookings: number }[]
 }
 
+export interface TodaySession {
+  id: string
+  startsAt: string
+  endsAt: string
+  status: BookingStatus
+  guestName: string | null
+  client: string | null
+  room: string
+  roomColor: string
+  engineer: string | null
+  package: string
+}
+
 export interface TodayView {
   date: string
   timezone: string
   currency: string
-  sessions: {
-    id: string
-    startsAt: string
-    endsAt: string
-    status: BookingStatus
-    guestName: string | null
-    client: string | null
-    room: string
-    roomColor: string
-    engineer: string | null
-    package: string
-  }[]
+  sessions: TodaySession[]
+  /** The next few sessions after today. */
+  upcoming: TodaySession[]
   pendingRequests: number
   unpaidInvoices: { count: number; due: number }
   filesAwaitingClient: number
