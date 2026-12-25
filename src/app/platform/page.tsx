@@ -6,7 +6,9 @@ import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { useAuth } from '@/context/AuthContext'
-import { Button, Card, CopyField, EmptyState, Field, Input, Loading, PageHeader, errorMessage } from '@/components/ui'
+import { Button, ConfirmButton, Card, CopyField, EmptyState, Field, Input, Loading, PageHeader, errorMessage } from '@/components/ui'
+
+const toSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
 
 export default function PlatformPage() {
   const { user, isLoading, logout } = useAuth()
@@ -40,9 +42,11 @@ export default function PlatformPage() {
                     <p className="font-medium">{s.name}</p>
                     <p className="text-xs text-text-muted font-mono">{base ? `${s.slug}.${base}` : s.slug}</p>
                   </div>
-                  <Button variant="glass" onClick={async () => { await api.platform.setActive(s.id, !s.isActive); void q.refetch() }}>
-                    {s.isActive ? 'Suspend' : 'Reactivate'}
-                  </Button>
+                  {s.isActive ? (
+                    <ConfirmButton variant="glass" confirmLabel="Take website offline?" onConfirm={async () => { await api.platform.setActive(s.id, false); void q.refetch() }}>Suspend</ConfirmButton>
+                  ) : (
+                    <Button variant="glass" onClick={async () => { await api.platform.setActive(s.id, true); void q.refetch() }}>Reactivate</Button>
+                  )}
                 </div>
               ))}
             </div>
@@ -50,6 +54,11 @@ export default function PlatformPage() {
         </section>
         <Card className="p-6 h-fit">
           <p className="font-headline font-semibold mb-4">New studio</p>
+          {!base && (
+            <p className="mb-4 rounded-lg border border-amber-400/30 bg-amber-400/10 p-3 text-xs text-amber-200">
+              No base domain is set, so a new studio has no web address yet and its owner can’t open the invitation. Set BASE_DOMAIN and NEXT_PUBLIC_BASE_DOMAIN first.
+            </p>
+          )}
           {invite ? (
             <div className="space-y-3">
               <p className="text-sm">Created. The owner was emailed an invitation; you can also share this link:</p>
@@ -73,7 +82,7 @@ export default function PlatformPage() {
                 }
               }}
             >
-              <Field label="Studio name"><Input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value, slug: f.slug || e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') })} /></Field>
+              <Field label="Studio name"><Input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value, slug: f.slug === '' || f.slug === toSlug(f.name) ? toSlug(e.target.value) : f.slug })} /></Field>
               <Field label="Web address" hint={base ? `${f.slug || 'name'}.${base}` : 'Lowercase letters, digits and dashes'}>
                 <Input required pattern="[a-z0-9][a-z0-9-]{1,61}[a-z0-9]" value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value.toLowerCase() })} />
               </Field>
