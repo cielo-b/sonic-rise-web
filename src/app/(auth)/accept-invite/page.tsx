@@ -35,7 +35,9 @@ function Accept() {
     if (invite.data) setName(invite.data.name)
   }, [invite.data])
 
-  if (!token || invite.isError) {
+  // Signing in reloads all data, and a used invitation no longer exists.
+  if (busy && !invite.data) return <Loading />
+  if (!token || (invite.isError && !invite.data)) {
     return <AuthCard title={t('auth.activate')}><EmptyState title="This invitation is invalid or has expired">Ask the studio to send a new one.</EmptyState></AuthCard>
   }
   if (!invite.data) return <Loading />
