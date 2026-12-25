@@ -39,8 +39,8 @@ export const PURPOSE_LABEL: Record<PaymentPurpose, string> = {
 }
 
 export const METHOD_LABEL: Record<PaymentMethod, string> = {
-  MOBILE_MONEY: 'Mobile Money (MTN MoMo / Airtel Money)',
+  MOBILE_MONEY: 'Mobile money',
   CASH: 'Cash',
   BANK_TRANSFER: 'Bank transfer',
-  CARD: 'Card / POS Terminal',
+  CARD: 'Card',
 }

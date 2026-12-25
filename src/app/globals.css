@@ -236,9 +236,9 @@
 
   .input-studio:focus,
   .select-studio:focus {
-    border-color: #06B6D4;
+    border-color: var(--accent);
     background-color: #0e0f18;
-    box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.22);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
   }
 
   select.input-studio,
